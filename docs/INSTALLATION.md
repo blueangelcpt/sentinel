@@ -34,6 +34,8 @@ Disk health and SATA temperatures on Linux need `smartctl`: `sudo apt install --
 
 Board temperature and fan speeds on Linux need the kernel driver for the board's sensor chip. For Nuvoton chips: `sudo modprobe nct6775`, and to keep it after a restart, the word `nct6775` in `/etc/modules-load.d/nct6775.conf`.
 
+CPU and board temperatures, CPU power and fan speeds on Windows need the PawnIO driver from [pawnio.eu](https://pawnio.eu). Install it, then run `install.ps1` again: it adds the service `SentinelSensors`. Some games' anti-cheat systems are reported to object to the driver.
+
 `sentinel-agent check` prints what the agent can read on a computer, without contacting any server.
 
 Each package has an uninstall script. Removing a computer in the dashboard also deletes its history; if its agent keeps running, it must then be approved to come back.

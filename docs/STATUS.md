@@ -18,9 +18,10 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 | Windows agent: CPU load, memory, network, disks, volumes | yes | byte layouts | `check` only, on a GitHub virtual machine (Windows Server 2025), run as administrator |
 | The same on Windows 11, with P and E cores and memory modules | yes | byte layouts | `check` only, as an ordinary user: BLUE (i5-14400F, MSI PRO B760M-E DDR4) |
 | Windows agent: NVIDIA through NVML, with fan speed | yes | stack growth, structure versions | `check` only: BLUE (RTX 3070 Ti, driver 616.92). Fan speed not compared with another tool |
-| Windows agent: CPU clock from the performance counter | yes | needs two samples | BLUE, as an ordinary user: 3,928 MHz against 3,924 in Windows. Not yet as a service |
-| Windows agent: install script, service as LocalService, joining the server | yes | no | BLUE. All readings above except the CPU clock also work in the service |
-| Windows agent: update, uninstall, restart, sleep; battery | yes | no | **no** |
+| Windows agent: CPU clock from the performance counter | yes | needs two samples | BLUE, also as a service: 3,928 MHz against 3,924 in Windows |
+| Windows sensor helper through PawnIO 2.2: Intel CPU and core temperatures, package power; NCT6687D board temperature and fans | yes | simulated chip and registers, refused writes | BLUE, with Memory Integrity on and FanControl running. Values not yet compared with another tool |
+| Windows agent: install script, update that keeps the identity, services, joining the server | yes | no | BLUE |
+| Windows agent: uninstall, restart, sleep; battery | yes | no | **no** |
 | SMART and disk temperatures on Linux, through smartctl 7.4 and 7.5 | yes | sample output | phantom, aquaron (USB and NVMe), nastergal: 13 disks; bad-sector and error counts match smartd's logs |
 | SMART: sleeping, failing or unsupported disks | yes | sample output | no |
 | SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe on the same virtual machine. BLUE, without administrator rights: NVMe (Crucial P310) and two SATA hard disks (ST3000VX000, ST2000DM008); values not compared with another tool |
@@ -37,7 +38,7 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 
 ## Not built yet
 
-- Windows CPU temperature and power, board and fan sensors. They need a hardware driver; see "Findings" in `CLAUDE.md`. Shown as "missing dependency".
+- Windows: temperature and power of AMD processors, and board chips other than the NCT6687D. The helper names the chip it found.
 - Windows AMD and Intel graphics readings (adapters are listed).
 - Memory modules and CPU power on Linux need root, which the agent does not have.
 - AMD graphics on Linux. Load and video memory of Intel cards.
