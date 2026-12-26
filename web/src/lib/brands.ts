@@ -6,6 +6,7 @@ import intel from '@/assets/vendors/intel.svg?url'
 import arc from '@/assets/vendors/intel-arc-graphics.svg?url'
 import xe from '@/assets/vendors/intel-xe-graphics.svg?url'
 import nvidia from '@/assets/vendors/nvidia.svg?url'
+import samsung from '@/assets/vendors/samsung-ssd.svg?url'
 import seagate from '@/assets/vendors/seagate.svg?url'
 import toshiba from '@/assets/vendors/toshiba.svg?url'
 import ubuntu from '@/assets/vendors/ubuntu.svg?url'
@@ -36,13 +37,15 @@ const DISKS: Rule[] = [
   [/^ADATA\b/i, { name: 'ADATA', src: adata, scale: 1.15 }],
   [/^Apple\b/i, APPLE],
 ]
+/** The logo says SSD, so it is not for Samsung's hard disks. */
+const SSDS: Rule[] = [[/\bSamsung\b/i, { name: 'Samsung', src: samsung, scale: 1.2 }]]
 const find = (rules: Rule[], text: string): Brand | null => rules.find(([r]) => r.test(text.trim()))?.[1] ?? null
 
 export const cpuBrand = (model: string) => find(CPU, model)
 export const gpuBrand = (model: string) => find(GPU, model)
 /** What the disk says about its maker comes first; the model only helps when it says nothing. */
-export const diskBrand = (d: Pick<Disk, 'vendor' | 'model'>) => find(DISKS, d.vendor.trim() || d.model)
-export const diskMaker = (d: Pick<Disk, 'vendor' | 'model'>) => d.vendor.trim() || diskBrand(d)?.name || ''
+export const diskBrand = (d: Pick<Disk, 'vendor' | 'model' | 'kind'>) => find(d.kind === 'hdd' ? DISKS : [...DISKS, ...SSDS], d.vendor.trim() || d.model)
+export const diskMaker = (d: Pick<Disk, 'vendor' | 'model' | 'kind'>) => d.vendor.trim() || diskBrand(d)?.name || ''
 
 const WINDOWS: Brand = { name: 'Windows', src: windows, scale: 0.9 }, UBUNTU: Brand = { name: 'Ubuntu', src: ubuntu, scale: 1.1 }
 export const osBrand = (m: Pick<Machine, 'os' | 'osVersion'>): Brand | null =>
