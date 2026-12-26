@@ -10,6 +10,7 @@ agent (each computer) ──TLS 1.3, outbound only──▶ server (Linux) ─�
 - **Disk health helper** (`sentinel-agent smart`, Linux). Runs `smartctl` as root once a minute and writes the results to `/run/sentinel-smart/smart.json` for the agent. Sleeping disks are left asleep. Old, steady bad-sector counts mark a disk "needs attention"; an alert comes only when a count rises or the drive predicts failure.
 
 - **Sensor helper** (`sentinel-agent sensors`, Windows). Runs as SYSTEM, because the PawnIO driver answers nobody less, and hands readings to the agent over a named pipe that only SYSTEM, administrators and LocalService may open. It accepts no input and refuses every write to the board chip except the ones that choose what to read.
+- **Idle hard disks on Windows.** Questions about health or size reach the disk and restart Windows' sleep timer. The agent therefore compares the read and write counters Windows keeps, and asks a hard disk nothing while they stand still.
 
 ## Decisions
 
