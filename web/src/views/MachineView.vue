@@ -21,6 +21,8 @@ import StorageTab from './machine/StorageTab.vue'
 import NetworkTab from './machine/NetworkTab.vue'
 import HardwareTab from './machine/HardwareTab.vue'
 import HistoryTab from './machine/HistoryTab.vue'
+import { osBrand } from '@/lib/brands'
+import BrandIcon from '@/components/BrandIcon.vue'
 
 const TABS = { overview: 'Overview', processor: 'Processor', graphics: 'Graphics', memory: 'Memory', storage: 'Storage', network: 'Network', sensors: 'Sensors', hardware: 'Hardware', history: 'History', events: 'Events' }
 const VIEWS = { overview: OverviewTab, processor: ProcessorTab, graphics: GraphicsTab, memory: MemoryTab, storage: StorageTab, network: NetworkTab, hardware: HardwareTab, history: HistoryTab }
@@ -39,7 +41,7 @@ const zoom = (from: number, to: number) => (range.value = { id: 'custom', from, 
   <template v-else>
     <header class="mh">
       <div class="r1"><component :is="ROLE[m.icon ?? m.role].icon" class="ic" /><h2>{{ m.name }}</h2><StatusIndicator :connectivity="m.connectivity" label /><StatusIndicator v-if="isLive(m)" :health="m.health" label />
-        <dl><div><dt>System</dt><dd>{{ m.osVersion }}</dd></div><div><dt>Address</dt><dd><button type="button" class="mono ip" :aria-label="`Copy ${m.ip}`" @click="copy(m.ip, 'IP address')">{{ m.ip }}<Copy :size="11" /></button></dd></div>
+        <dl><div><dt>System</dt><dd><BrandIcon :brand="osBrand(m)" /> {{ m.osVersion }}</dd></div><div><dt>Address</dt><dd><button type="button" class="mono ip" :aria-label="`Copy ${m.ip}`" @click="copy(m.ip, 'IP address')">{{ m.ip }}<Copy :size="11" /></button></dd></div>
           <div><dt>Uptime</dt><dd class="mono">{{ isLive(m) && m.bootedAt ? duration(now - m.bootedAt) : DASH }}</dd></div><div><dt>{{ isLive(m) ? 'Updated' : 'Last seen' }}</dt><dd class="mono" :class="{ off: !isLive(m) }">{{ m.lastSeenAt ? (isLive(m) ? clock(m.lastSeenAt) : `${duration(now - m.lastSeenAt)} ago`) : DASH }}</dd></div><div><dt>Agent</dt><dd class="mono">{{ m.agentVersion }}</dd></div></dl></div>
       <nav class="tabs" aria-label="Machine sections"><RouterLink v-for="(l, k) in TABS" :key="k" :to="{ name: 'machine', params: { machine: m.id, tab: k === 'overview' ? '' : k } }" :class="{ on: tab === k }" :aria-current="tab === k ? 'page' : undefined" replace>{{ l }}</RouterLink></nav>
     </header>

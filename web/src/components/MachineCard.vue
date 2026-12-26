@@ -21,6 +21,8 @@ import StatusIndicator from './StatusIndicator.vue'
 import StorageBar from './StorageBar.vue'
 import TemperatureValue from './TemperatureValue.vue'
 import UtilisationBar from './UtilisationBar.vue'
+import { cpuBrand, gpuBrand, osBrand } from '@/lib/brands'
+import BrandIcon from './BrandIcon.vue'
 
 /**
  * Every card uses one column grid: label, value, meter, trace, detail, temperature.
@@ -66,13 +68,13 @@ const gpuMenu = computed<MenuItem[]>(() => m.value.gpus.map((g) => ({ label: g.s
     <header>
       <span class="ic" v-tip="ROLE[machine.role].label"><component :is="ROLE[machine.icon ?? machine.role].icon" /></span>
       <h2 class="clip"><RouterLink :to="{ name: 'machine', params: { machine: machine.id } }">{{ machine.name }}</RouterLink></h2>
-      <span class="ic os" v-tip="machine.osVersion"><component :is="OS[machine.os].icon" /></span>
+      <span class="ic os" v-tip="machine.osVersion"><BrandIcon :brand="osBrand(machine)" :size="13"><component :is="OS[machine.os].icon" /></BrandIcon></span>
       <span class="age" :class="{ away: !live }">{{ age }}</span>
       <StatusIndicator :connectivity="machine.connectivity" :label="machine.connectivity !== 'online'" />
       <StatusIndicator v-if="live" :health="machine.health" :label="machine.health !== 'healthy'" :tip="machine.health === 'healthy' ? 'Healthy' : undefined" />
       <MenuButton v-if="!static" :items="menu" :label="`Actions for ${machine.name}`"><EllipsisVertical :size="15" /></MenuButton>
     </header>
-    <p v-if="density === 'comfortable'" class="ident clip">{{ machine.cpu.short }}, {{ machine.osVersion }}, <span class="mono">{{ machine.ip }}</span></p>
+    <p v-if="density === 'comfortable'" class="ident clip"><BrandIcon :brand="cpuBrand(machine.cpu.model)" :size="12" /> {{ machine.cpu.short }}, {{ machine.osVersion }}, <span class="mono">{{ machine.ip }}</span></p>
     <div class="body">
       <div class="rows">
         <div class="row">
@@ -85,7 +87,7 @@ const gpuMenu = computed<MenuItem[]>(() => m.value.gpus.map((g) => ({ label: g.s
           <span class="tr"><Sparkline :points="gpuSpark" :label="`${gpu.short} load`" /></span>
           <span class="dt mono"><template v-if="gpu.vramBytes">{{ mem(val(machine, `${gpu.id}.vram`)) }} / {{ mem(gpu.vramBytes) }} <i>GiB</i></template><template v-else><i>{{ machine.memory.unified ? 'Unified' : 'Shared' }}</i></template></span>
           <TemperatureValue :machine="machine" :k="`${gpu.id}.temp`" />
-          <span class="nt clip"><MenuButton v-if="machine.gpus.length > 1 && !static" class="pickgpu" :items="gpuMenu" :label="`${gpu.short}, ${gpu.index + 1} of ${machine.gpus.length}, choose graphics adapter`">{{ gpu.short }}, {{ gpu.index + 1 }} of {{ machine.gpus.length }}<ChevronsUpDown :size="11" /></MenuButton><template v-else>{{ gpu.short }}<template v-if="machine.gpus.length > 1">, {{ gpu.index + 1 }} of {{ machine.gpus.length }}</template></template></span>
+          <span class="nt clip"><MenuButton v-if="machine.gpus.length > 1 && !static" class="pickgpu" :items="gpuMenu" :label="`${gpu.short}, ${gpu.index + 1} of ${machine.gpus.length}, choose graphics adapter`"><BrandIcon :brand="gpuBrand(gpu.model)" :size="11" />{{ gpu.short }}, {{ gpu.index + 1 }} of {{ machine.gpus.length }}<ChevronsUpDown :size="11" /></MenuButton><template v-else><BrandIcon :brand="gpuBrand(gpu.model)" :size="11" /> {{ gpu.short }}<template v-if="machine.gpus.length > 1">, {{ gpu.index + 1 }} of {{ machine.gpus.length }}</template></template></span>
           <span class="nr">{{ gpuTemp && gpuTemp.availability !== 'ok' ? AVAILABILITY[gpuTemp.availability].label : '' }}</span>
         </div>
         <div v-else class="row"><span class="lb">GPU</span><span class="muted wide2">No graphics adapter</span></div>
@@ -117,7 +119,7 @@ const gpuMenu = computed<MenuItem[]>(() => m.value.gpus.map((g) => ({ label: g.s
     <div v-if="open" class="more">
       <section><h3>Cores</h3><CoreGrid :machine="machine" /></section>
       <section><h3>Volumes</h3><StorageBar v-for="v in machine.volumes.filter((x) => !x.poolId)" :key="v.id" :machine="machine" :volume="v" /></section>
-      <section v-if="machine.gpus.length > 1"><h3>Graphics adapters</h3><p v-for="g in machine.gpus" :key="g.id" class="g"><span class="clip">{{ g.model }}</span><MetricValue :machine="machine" :k="`${g.id}.util`" /><TemperatureValue :machine="machine" :k="`${g.id}.temp`" :scale="false" /></p></section>
+      <section v-if="machine.gpus.length > 1"><h3>Graphics adapters</h3><p v-for="g in machine.gpus" :key="g.id" class="g"><span class="clip"><BrandIcon :brand="gpuBrand(g.model)" /> {{ g.model }}</span><MetricValue :machine="machine" :k="`${g.id}.util`" /><TemperatureValue :machine="machine" :k="`${g.id}.temp`" :scale="false" /></p></section>
     </div>
     <footer v-if="!live && machine.lastSeenAt" class="last">Last known readings from <span class="mono">{{ stamp(machine.lastSeenAt, now) }}</span></footer>
     <footer v-else-if="alerts[0]" class="issue"><AlertRow :alert="alerts[0]" variant="line" /><RouterLink v-if="alerts.length > 1" class="moreal" :to="{ name: 'alerts', query: { machine: machine.id } }">+{{ alerts.length - 1 }} more</RouterLink></footer>

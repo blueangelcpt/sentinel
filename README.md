@@ -116,3 +116,5 @@ GOOS=windows go vet ./cmd/sentinel-agent ./internal/collect
 ## License
 
 [GNU General Public License v3.0](LICENSE)
+
+The logos in `web/src/assets/vendors` are trademarks of their owners. They only show which maker a part comes from, and are not covered by this license.

@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - README, changelog, license and automated checks on Linux and Windows.
 - A brief for finishing the Windows agent, and a script that builds only that agent.
 - Browser tab, touch and app icons, and a web app manifest.
+- Logos beside the names of processors, graphics adapters, disks and operating systems. The disk table also names the maker when the disk only gives a model.
 
 ### Changed
 
