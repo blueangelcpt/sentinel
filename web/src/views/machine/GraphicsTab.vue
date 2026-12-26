@@ -14,12 +14,14 @@ import { fmtMemory } from '@/lib/format'
 import { val } from '@/lib/derive'
 import UtilisationBar from '@/components/UtilisationBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { gpuBrand } from '@/lib/brands'
+import BrandIcon from '@/components/BrandIcon.vue'
 const vram = (g: string, total: number | null) => { const v = val(props.machine, `${g}.vram`); return v === null || !total ? null : (v / total) * 100 }
 </script>
 <template>
   <EmptyState v-if="!machine.gpus.length" title="No graphics adapter found" />
   <section v-for="g in machine.gpus" :key="g.id" class="panel ad">
-    <header><h2>{{ g.model }}</h2><span class="sub">Adapter {{ g.index + 1 }} of {{ machine.gpus.length }}, {{ g.kind }}, driver <span class="mono">{{ g.driver }}</span></span></header>
+    <header><BrandIcon :brand="gpuBrand(g.model)" :size="18" /><h2>{{ g.model }}</h2><span class="sub">Adapter {{ g.index + 1 }} of {{ machine.gpus.length }}, {{ g.kind }}, driver <span class="mono">{{ g.driver }}</span></span></header>
     <dl class="stats"><div><dt>Load</dt><dd><MetricValue :machine="machine" :k="`${g.id}.util`" /></dd></div><div><dt>Core</dt><dd><TemperatureValue :machine="machine" :k="`${g.id}.temp`" /></dd></div><div><dt>Hotspot</dt><dd><TemperatureValue :machine="machine" :k="`${g.id}.hotspot`" /></dd></div><div><dt>Memory chips</dt><dd><TemperatureValue :machine="machine" :k="`${g.id}.memtemp`" /></dd></div>
       <div><dt>Core clock</dt><dd><MetricValue :machine="machine" :k="`${g.id}.clock`" /></dd></div><div><dt>Memory clock</dt><dd><MetricValue :machine="machine" :k="`${g.id}.memclock`" /></dd></div><div><dt>Power</dt><dd><MetricValue :machine="machine" :k="`${g.id}.power`" /></dd></div><div><dt>Fan</dt><dd><MetricValue :machine="machine" :k="`${g.id}.fan`" /></dd></div></dl>
     <div class="body eng">

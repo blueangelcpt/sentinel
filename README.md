@@ -9,7 +9,7 @@ Self-hosted hardware monitoring for the computers on a home network. One Linux s
 
 *Screenshots show the built-in demo fleet, not real computers.*
 
-> **Status: early.** The server and the Linux agent work on three real computers so far. The Windows agent has only run its self-check on a virtual machine, **not yet on a real Windows PC**. See [what was verified, and on what](docs/STATUS.md).
+> **Status: early.** The server and the Linux agent work on three real computers so far, the Windows agent **on one Windows 11 PC**. See [what was verified, and on what](docs/STATUS.md).
 
 ## What it does
 
@@ -116,3 +116,5 @@ GOOS=windows go vet ./cmd/sentinel-agent ./internal/collect
 ## License
 
 [GNU General Public License v3.0](LICENSE)
+
+The logos in `web/src/assets/vendors` are trademarks of their owners. They only show which maker a part comes from, and are not covered by this license.

@@ -6,6 +6,8 @@ All in `src/components/`. Each reads live values from a `Machine` object plus a 
 
 | Component | Purpose |
 | --- | --- |
+| `BrandMark` | `mark` or `horizontal` artwork |
+| `BrandIcon` | Logo of a processor, graphics, disk or system maker, always beside its name. `lib/brands.ts` finds the brand; the slot is shown when there is no logo |
 | `ApplicationShell` | Navigation, top bar, connection banner, content slot, shortcuts `[` and `m` |
 | `NavigationRail` | Expanded, icon-only, and bottom bar on phones. Shows the alert count |
 | `TopBar` | Title, machine filter, search, critical count, link state, display options |

@@ -13,6 +13,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - Load, clocks, temperature and fan of Intel, AMD and other graphics on Windows, as far as their drivers report them.
 - CPU clock on Windows, from its own performance counter, without a driver.
 - NVIDIA fan speed on Windows, with drivers new enough to report it.
+- Browser tab, touch and app icons, and a web app manifest.
+- Logos beside the names of processors, graphics adapters, disks and operating systems. The disk table also names the maker when the disk only gives a model.
+
+### Changed
+
+- New look for the console: the Prismatic Fold logo, a midnight colour scheme and the Inter typeface. See `web/docs/brand-guide.md`.
 
 ### Fixed
 

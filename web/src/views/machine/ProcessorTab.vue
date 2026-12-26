@@ -13,6 +13,8 @@ import { computed } from 'vue'
 import { DASH } from '@/lib/format'
 import CoreGrid from '@/components/CoreGrid.vue'
 import StatusIndicator from '@/components/StatusIndicator.vue'
+import { cpuBrand } from '@/lib/brands'
+import BrandIcon from '@/components/BrandIcon.vue'
 const c = computed(() => props.machine.cpu)
 const THR = { none: 'Not throttling', thermal: 'Throttling: too hot', power: 'Throttling: power limit', unknown: 'Throttle state unknown' }
 const clocks = (a: number | null, b: number | null) => a !== null && b !== null ? `${a.toFixed(1)} to ${b.toFixed(1)} GHz` : b !== null ? `Up to ${b.toFixed(1)} GHz` : a !== null ? `${a.toFixed(1)} GHz base` : DASH
@@ -27,6 +29,6 @@ const count = (k: string) => c.value.cores.filter((x) => x.kind === k).length
     <section class="panel chart"><HistoryChart title="Clock" quantity="frequency" :traces="[{ id: id('cpu.clock'), label: 'Average clock' }]" :range="range" tools @zoom="zoom" /></section>
     <section class="panel chart"><HistoryChart title="Package power" quantity="power" :traces="[{ id: id('cpu.power'), label: 'Package' }]" :range="range" tools @zoom="zoom" /></section>
   </div>
-  <section class="panel"><header><h2>Specification</h2></header><dl class="facts body"><dt>Model</dt><dd>{{ c.model }}</dd><dt>Cores</dt><dd>{{ count('performance') ? `${count('performance')} performance, ${count('efficiency')} efficiency` : c.cores.length }}</dd><dt>Threads</dt><dd class="mono">{{ c.threads }}</dd><dt>Clock range</dt><dd class="mono">{{ clocks(c.baseGhz, c.boostGhz) }}</dd><dt>Rated power</dt><dd class="mono">{{ c.tdpWatts === null ? DASH : `${c.tdpWatts} W` }}</dd></dl></section>
+  <section class="panel"><header><h2>Specification</h2></header><dl class="facts body"><dt>Model</dt><dd><BrandIcon :brand="cpuBrand(c.model)" /> {{ c.model }}</dd><dt>Cores</dt><dd>{{ count('performance') ? `${count('performance')} performance, ${count('efficiency')} efficiency` : c.cores.length }}</dd><dt>Threads</dt><dd class="mono">{{ c.threads }}</dd><dt>Clock range</dt><dd class="mono">{{ clocks(c.baseGhz, c.boostGhz) }}</dd><dt>Rated power</dt><dd class="mono">{{ c.tdpWatts === null ? DASH : `${c.tdpWatts} W` }}</dd></dl></section>
 </template>
 <style scoped lang="scss">@use './shared.scss'; .t { font-size: var(--fs-m) !important; gap: 6px; white-space: nowrap; } .thr { grid-column: span 2; }</style>

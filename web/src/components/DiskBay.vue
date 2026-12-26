@@ -10,6 +10,8 @@ import SeverityGlyph from './SeverityGlyph.vue'
 import StatusIndicator from './StatusIndicator.vue'
 import TemperatureValue from './TemperatureValue.vue'
 import UtilisationBar from './UtilisationBar.vue'
+import { diskBrand } from '@/lib/brands'
+import BrandIcon from './BrandIcon.vue'
 
 /** One drive. `mini` for cards, `heat` for many drives, `full` for the rack. */
 const props = defineProps<{ machine: Machine; disk: Disk | null; slotNo: number; variant: 'mini' | 'heat' | 'full'; static?: boolean }>()
@@ -44,7 +46,7 @@ const no = computed(() => { const n = props.disk?.bay ?? props.slotNo; return n 
     </template>
     <template v-else>
       <span class="handle"><span class="mono no">{{ no }}</span><i class="led" :class="{ busy }" /><span class="sr">{{ busy ? 'Active' : 'Idle' }}</span></span>
-      <span class="id"><span class="clip"><strong>{{ disk.label }}</strong> <component :is="DISK[disk.kind].icon" class="k" /></span><span class="clip sub">{{ disk.vendor }} {{ disk.model }}, {{ cap }}</span></span>
+      <span class="id"><span class="clip"><strong>{{ disk.label }}</strong> <component :is="DISK[disk.kind].icon" class="k" /></span><span class="clip sub"><BrandIcon :brand="diskBrand(disk)" :size="12" /> {{ disk.vendor }} {{ disk.model }}, {{ cap }}</span></span>
       <span class="use"><span class="mono small">{{ pct === null ? 'Fill n/a' : `${pct.toFixed(0)} %` }}</span><UtilisationBar :pct="pct" :label="`${bayName(disk.bay)} fill`" /></span>
       <span class="io mono small"><span>R <b>{{ r('read') }}</b></span><span>W <b>{{ r('write') }}</b></span></span>
       <StatusIndicator :health="smart" :tip="disk.smartDetail ?? `SMART: ${disk.smart}`" />
@@ -57,7 +59,7 @@ const no = computed(() => { const n = props.disk?.bay ?? props.slotNo; return n 
 a.bay:hover { border-color: var(--line-strong); }
 .no { color: var(--text-2); font-size: var(--fs-s); }
 .bay { color: var(--text); }
-.bay.warning { border-color: #9a7a24; background: #1b1a15; } .bay.critical { border-color: var(--crit); background: #2a171b; }
+.bay.warning { border-color: #9a7a24; background: #17191f; } .bay.critical { border-color: var(--crit); background: #2a1524; }
 .bay.empty { border-style: dashed; background: transparent; }
 .t { display: inline-flex; align-items: center; gap: 3px; i { font-style: normal; font-size: .82em; color: var(--text-3); } }
 .t.warning, .t.critical { font-weight: 600; background: none; i { color: inherit; } } .t.warning { color: var(--warn); } .t.critical { color: var(--crit); }

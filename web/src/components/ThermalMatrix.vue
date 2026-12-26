@@ -52,7 +52,7 @@ function paint(c: Cell) {
     return { background: `color-mix(in oklab, var(--surface-2), ${c.delta > 0 ? '#c2683a' : '#2f6db5'} ${Math.round(a * 85)}%)` }
   }
   const l = lim(c); if (!l || sev(c)) return undefined
-  return { background: `color-mix(in oklab, var(--surface-2), #3d6796 ${Math.round(Math.max(0, Math.min(1, (c.v - 25) / (l.warn - 25))) * 70)}%)` }
+  return { background: `color-mix(in oklab, var(--surface-2), #1b6d9c ${Math.round(Math.max(0, Math.min(1, (c.v - 25) / (l.warn - 25))) * 70)}%)` }
 }
 const tip = (c: Cell) => { const l = lim(c); return c.v === null ? `${c.label || 'No sensor'}\n${c.note}` : `${c.m.name}, ${c.label}\n${c.v.toFixed(1)} °C` + (l ? `, warns at ${l.warn} °C` : '') + (c.delta === null ? '' : `\n${c.delta >= 0 ? '+' : ''}${c.delta.toFixed(1)} °C against similar parts${c.outlier ? ', outlier' : ''}`) }
 const face = (c: Cell) => (c.v === null ? DASH : props.mode === 'relative' && c.delta !== null ? `${c.delta >= 0 ? '+' : '−'}${Math.abs(c.delta).toFixed(1)}` : `${c.v.toFixed(0)}°`)
