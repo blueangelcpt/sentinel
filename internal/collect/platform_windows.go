@@ -37,8 +37,6 @@ var (
 	pPdhClose        = pdh.NewProc("PdhCloseQuery")
 )
 
-const needsHelper = "Windows gives this only to a hardware driver. The sensor helper that would read it is not part of this version"
-
 type win struct {
 	r          *Registry
 	cores      []model.Core
@@ -55,7 +53,7 @@ func platform(_ context.Context, r *Registry) []task {
 	w := &win{r: r, busy: newBusy(), net: newRates(), disk: newRates(), health: newDiskHealth(), awake: map[string]smartDisk{}, pageSize: uint64(windows.Getpagesize())}
 	w.inventory()
 	t := []task{
-		{"cpu", 0, w.cpu}, {"cpuclock", 0, (&clock{r: r}).read}, {"memory", 0, w.memory}, {"network", 0, w.network}, {"diskio", 0, w.diskio},
+		{"cpu", 0, w.cpu}, {"cpuclock", 0, (&clock{r: r}).read}, {"sensors", 0, (&sensors{r: r, cores: w.cores, seen: map[int]bool{}}).read}, {"memory", 0, w.memory}, {"network", 0, w.network}, {"diskio", 0, w.diskio},
 		{"battery", 10 * time.Second, w.battery}, {"storage", time.Minute, w.storageScan}, {"disktemp", 5 * time.Second, w.diskTemps},
 	}
 	if n := newNVML(); n != nil {
@@ -126,15 +124,11 @@ func (w *win) inventory() {
 	for _, c := range w.cores {
 		w.r.Define(model.Sensor{Key: fmt.Sprintf("core.%d.util", c.ID), Label: coreLabel(c) + " load", Component: "processor", Quantity: "percent", Source: "os"})
 	}
-	w.r.Define(missing("cpu.temp", "CPU package", "processor", "temperature", "missing-dependency", needsHelper))
 	w.r.Define(model.Sensor{Key: "cpu.clock", Label: "CPU clock", Component: "processor", Quantity: "frequency", Source: "Windows performance counter"})
-	w.r.Define(missing("cpu.power", "CPU package power", "processor", "power", "missing-dependency", needsHelper))
-	w.r.Define(missing("board.temp", "Motherboard", "board", "temperature", "missing-dependency", needsHelper))
 	inv, _ := w.r.Inventory()
 	for _, g := range inv.GPUs {
 		defineGPU(w.r, g, "none", nil, "This agent version reads NVIDIA adapters only")
 	}
-	w.r.Capability(model.Capability{Name: "CPU temperature and power, board and fan sensors", State: "missing-dependency", Detail: needsHelper})
 }
 
 func firmware() []byte {

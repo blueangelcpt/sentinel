@@ -25,6 +25,7 @@ func main() {
 	f := flag.NewFlagSet(cmd, flag.ExitOnError)
 	dir := f.String("dir", ".", "folder for this computer's identity")
 	config := f.String("config", "", "configuration file (default: sentinel-agent.json in -dir)")
+	once := f.Bool("once", false, "sensors: print one reading and stop")
 	f.Parse(args)
 	if *config == "" {
 		*config = filepath.Join(*dir, "sentinel-agent.json")
@@ -37,12 +38,14 @@ func main() {
 		err = serve(ctx, *config, *dir)
 	case "smart":
 		err = collect.ServeSmart(ctx)
+	case "sensors":
+		err = serveSensors(ctx, *once)
 	case "check":
 		agent.Check(ctx, os.Stdout)
 	case "version":
 		fmt.Println(model.Version)
 	default:
-		fmt.Println("sentinel-agent run -dir folder [-config file]   report to the server\nsentinel-agent check                            show what can be read here\nsentinel-agent smart                            disk health helper (Linux, needs root)\nsentinel-agent version")
+		fmt.Println("sentinel-agent run -dir folder [-config file]   report to the server\nsentinel-agent check                            show what can be read here\nsentinel-agent smart                            disk health helper (Linux, needs root)\nsentinel-agent sensors [-once]                   CPU, board and fan sensor helper (Windows, needs administrator)\nsentinel-agent version")
 	}
 	if err != nil {
 		slog.Error("stopped", "error", err)
