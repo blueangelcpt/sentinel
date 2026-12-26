@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-demo/
+inspection/
+build/
+*.exe
+*.db
+*.db-*
+*.local
+internal/webui/static/*
+!internal/webui/static/.gitkeep
+data/
+env.sh

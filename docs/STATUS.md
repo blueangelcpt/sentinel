@@ -1,0 +1,41 @@
+# Status
+
+Phase 1, 2026-12-26.
+
+## Works
+
+Server, database, first-run setup and sign-in, automatic enrolment, approval and removal, live readings, offline computers with their last readings, history, threshold alerts with hysteresis, events, agent packages.
+
+## Verification
+
+| | Compiles | Unit tests | Ran on real hardware |
+| --- | --- | --- | --- |
+| Server on Linux | yes | yes | phantom |
+| Linux agent: CPU, memory, network, disks, volumes, Intel temperatures, nct6779 board, NVIDIA GT 730 | yes | parsers | phantom |
+| Linux agent: NVMe, i5-7400, i7-4790K | yes | parsers | aquaron, nastergal |
+| Linux agent: mergerFS pool | yes | mergerFS list | nastergal |
+| Linux agent: AMD CPUs, LVM, software RAID, batteries, hybrid Intel cores, arm64 | yes | core lists | no |
+| Windows agent: all collectors, service, install scripts | yes | byte layouts | **no** |
+| SMART and disk temperatures on Linux, through smartctl 7.4 and 7.5 | yes | sample output | phantom, aquaron (USB and NVMe), nastergal: 13 disks; bad-sector and error counts match smartd's logs |
+| SMART: sleeping, failing or unsupported disks | yes | sample output | no |
+| SMART and mechanical disk temperatures on Windows, without smartctl or administrator rights | yes | byte layouts | **no** |
+| Intel graphics on Linux: Arc through xe (temperatures, fan, power, clock), integrated (listed, no sensor) | yes | names | aquaron (Arc Pro B60), nastergal (HD 4600) |
+| Board temperature and fans through nct6775 | yes | no | phantom (NCT6779), nastergal (NCT6791), aquaron (NCT6795) |
+| Linux install script | n/a | syntax only | phantom (systemd 255), aquaron (259), nastergal (261) |
+| macOS | reports in, no readings | no | no |
+
+## Known gaps
+
+- Drives the desktop mounts under `/run/media/<user>` or `/media/<user>` are private to that user, so the agent cannot read their space. Seen on aquaron. Mounting them elsewhere through `/etc/fstab` avoids it.
+
+## Not built yet
+
+- Windows CPU, board and fan sensors. They need a hardware driver; see "Findings" in `CLAUDE.md`. Shown as "missing dependency".
+- Windows AMD and Intel graphics readings (adapters are listed).
+- Memory modules and CPU power on Linux need root, which the agent does not have.
+- AMD graphics on Linux. Load and video memory of Intel cards.
+- Network scan and the screen for it.
+- Finding a server whose address changed.
+- Notifications. The server refuses to switch them on.
+- Alerts for fans, missing sensors and computers going offline (going offline is an event).
+- The rest of the interface list: binary units, JSON export, show/hide offline, database size, backup, audit screen, extra availability states.

@@ -1,0 +1,79 @@
+# Design system
+
+## Principles
+
+1. **Healthy is quiet.** Normal readings are neutral text on neutral meters. Amber and red appear only when someone should act.
+2. **Every temperature carries its own limits.** The small scale under a temperature ends at that sensor's critical limit, with a notch at its warning limit. A 70 °C processor sits mid-scale; a 70 °C mechanical disk is off the end.
+3. **Same place, every card.** Label, value, meter, trace, detail, temperature. The temperature column lines up down the page.
+4. **Three questions, three signals.** Can we reach it (connectivity), is it within limits (health), can this be measured (availability).
+5. **Never colour alone.** Warning is a triangle, critical an octagon, offline a cross, stale a half disc, sleeping a moon, maintenance a diamond.
+
+## Colour
+
+Source: `src/styles/tokens.scss`. Ratios are against `--surface` / `--surface-3`, the lightest background text sits on.
+
+| Token | Value | Use | Contrast |
+| --- | --- | --- | --- |
+| `--bg` | `#0b0f14` | App background | |
+| `--nav` | `#0e131a` | Navigation, summary strip | |
+| `--surface` | `#121922` | Panels, cards | |
+| `--surface-2` | `#18212d` | Table headers, hover | |
+| `--surface-3` | `#1e2936` | Menus, selected items | |
+| `--line` | `#273241` | Hairlines | decorative |
+| `--line-strong` | `#66778c` | Field outlines | 3:1 or better |
+| `--text` | `#e6edf5` | Values, names | above 12 |
+| `--text-2` | `#a5b3c5` | Labels | above 6 |
+| `--text-3` | `#8a99ac` | Units, notes | 6.09 / 5.07 |
+| `--accent` | `#60a5fa` | Selection, links, traces | 6.95 / 5.79 |
+| `--ok` | `#34d399` | Small marks only | 9.20 |
+| `--warn` | `#fbbf24` | Warning | 10.59 |
+| `--crit` | `#f87171` | Critical text and marks | 6.39 |
+| `--crit-solid` | `#b4232a` | Critical temperature fill, white text | above 6 |
+| `--off` | `#8f9caf` | Unreachable machines | above 5 |
+| `--maint` | `#c4a7ff` | Maintenance | 8.69 |
+
+Changed from the brief: muted text was `#78889c`, which gave 4.07:1 on the elevated surface, below AA.
+
+Chart series use `--s1` to `--s6` in fixed order and never status colours by meaning. Neighbouring pairs were checked for colour-vision deficiency on `--surface`. Six series is the limit per chart.
+
+## Type
+
+IBM Plex Sans for words, IBM Plex Mono for measurements, both bundled. Weights 400, 500 and 600.
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `--fs-xs` | 11px | Secondary notes, axis labels |
+| `--fs-s` | 12px | Labels, table headers |
+| `--fs-m` | 13px | Body, readings |
+| `--fs-l` | 15px | Machine names, key figures |
+| `--fs-xl` | 18px | Page subject |
+
+Units are smaller and dimmer than values. Numbers reserve a fixed width, so updates never move neighbours.
+
+## Space, shape, motion
+
+- 8px grid with 4px steps: `--sp1` 4, `--sp2` 8, `--sp3` 12, `--sp4` 16, `--sp5` 24.
+- Radii 4, 6 and 8px. Meters stay square.
+- 1px borders. No shadows, no gradients.
+- 150ms for hover and disclosure. Readings never animate. Reduced motion removes the rest.
+
+## Scale
+
+Write px in SCSS; the build converts it to rem (`pxToRem` in `vite.config.ts`). At 3200px and wider the root grows to 137.5 %, so a 4K panel at 100 % scaling stays readable.
+
+| Width | Overview |
+| --- | --- |
+| 3840 and 2560 | 4 or 5 columns, with fleet trends below |
+| 1920 | 3 columns comfortable, 4 compact |
+| 1366 | 2 columns, icon-only navigation, narrower table columns |
+| under 700 | 1 column, bottom navigation |
+
+## States
+
+| State | How it looks |
+| --- | --- |
+| Offline, sleeping, stale | Dashed outline, dimmed values, time of last contact |
+| Not supported, no permission, missing dependency, read error | Em dash with a short reason and a broken scale. Never `0` |
+| A real zero | `0` with its unit |
+| Server connection lost | Amber banner, colour drained, time struck through, values held |
+| Missing history | A gap in the line |

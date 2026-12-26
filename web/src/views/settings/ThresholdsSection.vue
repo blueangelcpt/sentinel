@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import type { LimitClass, Limits } from '@/telemetry/schema'
+import { DEFAULT_LIMITS, LIMIT_LABELS } from '@/lib/limits'
+import { say } from '@/lib/use'
+import { useFleet } from '@/stores/fleet'
+import MetricValue from '@/components/MetricValue.vue'
+const fleet = useFleet(), route = useRoute(), err = ref<Record<string, string>>({})
+const TEMPS = (Object.keys(LIMIT_LABELS) as LimitClass[]).filter((c) => LIMIT_LABELS[c].unit === '°C'), REST = (Object.keys(LIMIT_LABELS) as LimitClass[]).filter((c) => LIMIT_LABELS[c].unit !== '°C')
+const bad = (l: Limits) => (!Number.isFinite(l.warn) || !Number.isFinite(l.crit) ? 'Enter a number.' : l.direction === 'above' ? (l.crit <= l.warn ? 'Critical must be higher than warning.' : '') : l.crit >= l.warn ? 'Critical must be lower than warning.' : '')
+const num = (e: Event) => { const v = (e.target as HTMLInputElement).value; return v === '' ? NaN : Number(v) }
+async function set(c: LimitClass, k: 'warn' | 'crit', e: Event) { const l = { ...fleet.limits[c], [k]: num(e) }; const m = bad(l); err.value = { ...err.value, [c]: m }; if (!m) { await fleet.setLimits(c, l); say(`${LIMIT_LABELS[c].label} saved`) } }
+const sensorId = ref(String(route.query.sensor ?? ''))
+const target = computed(() => { const i = sensorId.value.indexOf('/'), m = fleet.byId.get(sensorId.value.slice(0, i)), s = m?.sensors[sensorId.value.slice(i + 1)]; return m && s ? { m, s } : null })
+const rows = computed(() => [...new Set([...(target.value ? [sensorId.value] : []), ...Object.keys(fleet.overrides)])].flatMap((id) => { const i = id.indexOf('/'), m = fleet.byId.get(id.slice(0, i)), s = m?.sensors[id.slice(i + 1)]; const l = m && fleet.limitFor(m.id, s); return m && s && l ? [{ id, m, s, l, own: id in fleet.overrides }] : [] }))
+async function own(r: (typeof rows.value)[number], k: 'warn' | 'crit', e: Event) { const l = { ...r.l, [k]: num(e) }; const m = bad(l); err.value = { ...err.value, [r.id]: m }; if (!m) { await fleet.setOverride(r.id, l); say('Limit for this sensor saved') } }
+const options = computed(() => fleet.ordered.map((m) => ({ m, s: Object.values(m.sensors).filter((s) => s.limitClass && s.availability === 'ok' && !s.key.startsWith('core.')) })))
+</script>
+<template>
+  <section class="panel"><header><h2>Limits for one sensor</h2><select v-model="sensorId" class="field sl" aria-label="Sensor"><option value="">Choose a sensor</option><optgroup v-for="o in options" :key="o.m.id" :label="o.m.name"><option v-for="s in o.s" :key="s.key" :value="`${o.m.id}/${s.key}`">{{ s.label }}</option></optgroup></select></header>
+    <p v-if="!rows.length" class="body sub">Set a limit here when one part should differ from the defaults below.</p><ul v-else><li v-for="r in rows" :key="r.id" class="r"><span><strong>{{ r.m.name }}</strong> {{ r.s.label }}<small v-if="err[r.id]" class="critical" role="alert">{{ err[r.id] }}</small></span><span class="now sub">Now <MetricValue :machine="r.m" :k="r.s.key" /></span><label><span class="warning">Warning</span><input class="field mono" type="number" :value="r.l.warn" @change="own(r, 'warn', $event)" /></label><label><span class="critical">Critical</span><input class="field mono" type="number" :value="r.l.crit" @change="own(r, 'crit', $event)" /></label><button type="button" class="btn quiet" :disabled="!r.own" @click="fleet.setOverride(r.id, null)">Use default</button></li></ul></section>
+  <section v-for="[title, list] in [['Temperature limits', TEMPS], ['Storage and fan limits', REST]] as [string, LimitClass[]][]" :key="title" class="panel"><header><h2>{{ title }}</h2></header><ul><li v-for="c in list" :key="c" class="r"><span>{{ LIMIT_LABELS[c].label }} <span class="muted">{{ LIMIT_LABELS[c].unit }}</span><small v-if="err[c]" class="critical" role="alert">{{ err[c] }}</small></span><span /><label><span class="warning">Warning</span><input class="field mono" type="number" :value="fleet.limits[c].warn" @change="set(c, 'warn', $event)" /></label><label><span class="critical">Critical</span><input class="field mono" type="number" :value="fleet.limits[c].crit" @change="set(c, 'crit', $event)" /></label><button type="button" class="btn quiet" :disabled="fleet.limits[c].warn === DEFAULT_LIMITS[c].warn && fleet.limits[c].crit === DEFAULT_LIMITS[c].crit" @click="fleet.setLimits(c, { ...DEFAULT_LIMITS[c] })">Reset</button></li></ul></section>
+</template>
+<style scoped lang="scss">.r { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto 92px; gap: 6px 18px; align-items: center; min-height: 42px; padding: 4px 12px; border-bottom: 1px solid var(--line); &:last-child { border: 0; } label { display: flex; align-items: center; gap: 8px; } .field { width: 72px; } small { display: block; } strong { font-weight: 500; } } .now { white-space: nowrap; } .sl { max-width: 260px; } @media (max-width: 700px) { .r { grid-template-columns: 1fr 1fr; > :first-child { grid-column: 1 / -1; } > span:empty { display: none; } } }</style>
