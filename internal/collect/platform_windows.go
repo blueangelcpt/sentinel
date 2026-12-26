@@ -29,9 +29,17 @@ var (
 	pDevicePower     = kernel32.NewProc("GetDevicePowerState")
 	pFreeMibTable    = iphlpapi.NewProc("FreeMibTable")
 	pPerformanceInfo = psapi.NewProc("GetPerformanceInfo")
+	pdh              = windows.NewLazySystemDLL("pdh.dll")
+	powrprof         = windows.NewLazySystemDLL("powrprof.dll")
+	pPowerScheme     = powrprof.NewProc("PowerGetActiveScheme")
+	pPowerAC         = powrprof.NewProc("PowerReadACValueIndex")
+	pPowerDC         = powrprof.NewProc("PowerReadDCValueIndex")
+	pPdhOpen         = pdh.NewProc("PdhOpenQueryW")
+	pPdhAdd          = pdh.NewProc("PdhAddEnglishCounterW")
+	pPdhCollect      = pdh.NewProc("PdhCollectQueryData")
+	pPdhValue        = pdh.NewProc("PdhGetFormattedCounterValue")
+	pPdhClose        = pdh.NewProc("PdhCloseQuery")
 )
-
-const needsHelper = "Windows gives this only to a hardware driver. The sensor helper that would read it is not part of this version"
 
 type win struct {
 	r          *Registry
@@ -43,17 +51,28 @@ type win struct {
 	health     *diskHealth
 	awake      map[string]smartDisk // what each disk said while awake
 	pageSize   uint64
+	gpuPCI     map[string]string
+	quiet      quietDisks
+	volumes    map[string]scannedVolume // by letter
 }
 
 func platform(_ context.Context, r *Registry) []task {
-	w := &win{r: r, busy: newBusy(), net: newRates(), disk: newRates(), health: newDiskHealth(), awake: map[string]smartDisk{}, pageSize: uint64(windows.Getpagesize())}
+	w := &win{r: r, busy: newBusy(), net: newRates(), disk: newRates(), health: newDiskHealth(), awake: map[string]smartDisk{}, pageSize: uint64(windows.Getpagesize()), quiet: quietDisks{}, volumes: map[string]scannedVolume{}}
 	w.inventory()
 	t := []task{
-		{"cpu", 0, w.cpu}, {"memory", 0, w.memory}, {"network", 0, w.network}, {"diskio", 0, w.diskio},
+		{"cpu", 0, w.cpu}, {"cpuclock", 0, (&clock{r: r}).read}, {"sensors", 0, (&sensors{r: r, cores: w.cores, seen: map[int]bool{}}).read}, {"memory", 0, w.memory}, {"network", 0, w.network}, {"diskio", 0, w.diskio},
 		{"battery", 10 * time.Second, w.battery}, {"storage", time.Minute, w.storageScan}, {"disktemp", 5 * time.Second, w.diskTemps},
 	}
 	if n := newNVML(); n != nil {
 		t = append(t, task{"nvidia", 0, func(_ context.Context, ttl time.Duration) error { return n.read(r, ttl) }})
+		for id, pci := range w.gpuPCI {
+			if strings.HasPrefix(pci, "VEN_10DE") {
+				delete(w.gpuPCI, id) // NVML knows more
+			}
+		}
+	}
+	if len(w.gpuPCI) > 0 {
+		t = append(t, task{"graphics", 0, (&graphics{r: r, pci: w.gpuPCI}).read})
 	}
 	return t
 }
@@ -114,21 +133,17 @@ func (w *win) inventory() {
 		i.CPU = model.CPU{Model: name, Short: shortCPU(name), Sockets: max(1, sockets), Threads: runtime.NumCPU(), BaseGHz: base, Throttling: "unknown", Cores: w.cores}
 		i.Memory = model.Memory{TotalBytes: int64(mem.totalPhys), SwapBytes: int64(pageTotal), Type: dmi.memType, Modules: dmi.modules}
 		i.MACs = physicalMACs()
-		i.GPUs = adapters()
+		i.GPUs, w.gpuPCI = adapters()
 	})
 	defineBasics(w.r, "os", "Page file used")
 	for _, c := range w.cores {
 		w.r.Define(model.Sensor{Key: fmt.Sprintf("core.%d.util", c.ID), Label: coreLabel(c) + " load", Component: "processor", Quantity: "percent", Source: "os"})
 	}
-	w.r.Define(missing("cpu.temp", "CPU package", "processor", "temperature", "missing-dependency", needsHelper))
-	w.r.Define(missing("cpu.clock", "CPU clock", "processor", "frequency", "missing-dependency", needsHelper))
-	w.r.Define(missing("cpu.power", "CPU package power", "processor", "power", "missing-dependency", needsHelper))
-	w.r.Define(missing("board.temp", "Motherboard", "board", "temperature", "missing-dependency", needsHelper))
+	w.r.Define(model.Sensor{Key: "cpu.clock", Label: "CPU clock", Component: "processor", Quantity: "frequency", Source: "Windows performance counter"})
 	inv, _ := w.r.Inventory()
 	for _, g := range inv.GPUs {
-		defineGPU(w.r, g, "none", nil, "This agent version reads NVIDIA adapters only", nil)
+		defineGPU(w.r, g, "none", nil, "Windows has given no readings for this adapter", nil)
 	}
-	w.r.Capability(model.Capability{Name: "CPU, board and fan sensors", State: "missing-dependency", Detail: needsHelper})
 }
 
 func firmware() []byte {
@@ -222,6 +237,51 @@ func (w *win) cpu(_ context.Context, ttl time.Duration) error {
 		if v, ok := w.busy.next(k, idle[c], total[c]); ok {
 			w.r.Set(k, v, ttl)
 		}
+	}
+	return nil
+}
+
+// clock reads the speed the cores really ran at since the last call. Windows
+// measures it with the processor's own cycle counters, averaged over all
+// threads; it is the speed Task Manager shows. It needs no driver.
+type clock struct {
+	r              *Registry
+	query, counter uintptr
+}
+
+func (c *clock) read(_ context.Context, ttl time.Duration) error {
+	if c.query == 0 {
+		var q, h uintptr
+		if e, _, _ := pPdhOpen.Call(0, 0, uintptr(unsafe.Pointer(&q))); e != 0 {
+			return fmt.Errorf("performance counters: %#x", e)
+		}
+		path, _ := windows.UTF16PtrFromString(`\Processor Information(_Total)\Actual Frequency`)
+		if e, _, _ := pPdhAdd.Call(q, uintptr(unsafe.Pointer(path)), 0, uintptr(unsafe.Pointer(&h))); e != 0 {
+			pPdhClose.Call(q)
+			return fmt.Errorf("the CPU clock counter: %#x", e)
+		}
+		c.query, c.counter = q, h
+		pPdhCollect.Call(q) // the speed is known from the second sample on
+		return nil
+	}
+	if e, _, _ := pPdhCollect.Call(c.query); e != 0 {
+		return fmt.Errorf("the CPU clock counter: %#x", e)
+	}
+	const formatDouble = 0x200
+	var v struct {
+		status uint32
+		_      uint32
+		mhz    float64
+	}
+	e, _, _ := pPdhValue.Call(c.counter, formatDouble, 0, uintptr(unsafe.Pointer(&v)))
+	if e >= 0x800007d6 && e <= 0x800007d8 {
+		return nil // these two samples do not make a speed; the next ones do
+	}
+	if e != 0 || v.status > 1 {
+		return fmt.Errorf("the CPU clock counter: %#x, status %#x", e, v.status)
+	}
+	if v.mhz > 0 {
+		c.r.Set("cpu.clock", v.mhz*1e6, ttl)
 	}
 	return nil
 }
@@ -406,18 +466,58 @@ func property(h windows.Handle, id uint32, size int) ([]byte, error) {
 	return ioctl(h, ioctlQueryProperty, q, size)
 }
 
-func physicalDisks() (out []model.Disk) {
+// disksMaySleep tells whether Windows is set to turn hard disks off at all.
+func disksMaySleep() bool {
+	group := windows.GUID{Data1: 0x0012ee47, Data2: 0x9041, Data3: 0x4b5d, Data4: [8]byte{0x9b, 0x77, 0x53, 0x5f, 0xba, 0x8b, 0x14, 0x42}}
+	setting := windows.GUID{Data1: 0x6738e2c4, Data2: 0xe8a5, Data3: 0x4a42, Data4: [8]byte{0xb1, 0x6a, 0xe0, 0x40, 0xe7, 0x69, 0x75, 0x6e}}
+	var scheme *windows.GUID
+	if e, _, _ := pPowerScheme.Call(0, uintptr(unsafe.Pointer(&scheme))); e != 0 {
+		return true
+	}
+	defer windows.LocalFree(windows.Handle(unsafe.Pointer(scheme)))
+	for _, p := range []*windows.LazyProc{pPowerAC, pPowerDC} {
+		var seconds uint32
+		if e, _, _ := p.Call(0, uintptr(unsafe.Pointer(scheme)), uintptr(unsafe.Pointer(&group)), uintptr(unsafe.Pointer(&setting)), uintptr(unsafe.Pointer(&seconds))); e != 0 || seconds > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// diskCounters are the bytes and requests a disk has handled. Windows counts
+// them itself, so asking does not reach the disk.
+func diskCounters(h windows.Handle) string {
+	b, err := ioctl(h, ioctlPerformance, nil, 88)
+	if err != nil || len(b) < 48 {
+		return ""
+	}
+	return string(b[:16]) + string(b[40:48])
+}
+
+// physicalDisks lists the disks, and those among them that were left alone.
+func (w *win) physicalDisks() (out []model.Disk, idle map[string]bool) {
+	idle = map[string]bool{}
+	maySleep := disksMaySleep()
 	for n := 0; n < 64; n++ {
-		h, err := openDevice(fmt.Sprintf(`\\.\PhysicalDrive%d`, n))
+		dev := fmt.Sprintf("PhysicalDrive%d", n)
+		h, err := openDevice(`\\.\` + dev)
 		if err != nil {
+			delete(w.quiet, dev)
 			continue
 		}
-		if d, ok := diskInfo(h, n); ok {
+		if d, ok := w.quiet.idle(dev, diskCounters(h)); ok && maySleep {
+			out, idle[d.ID] = append(out, d), true
+		} else if d, ok := diskInfo(h, n); ok {
 			out = append(out, d)
 		}
 		windows.CloseHandle(h)
 	}
 	return
+}
+
+type scannedVolume struct {
+	v     model.Volume
+	usage usage
 }
 
 func diskInfo(h windows.Handle, n int) (model.Disk, bool) {
@@ -457,7 +557,8 @@ func diskInfo(h windows.Handle, n int) (model.Disk, bool) {
 }
 
 func (w *win) storageScan(_ context.Context, ttl time.Duration) error {
-	t := &topology{disks: physicalDisks(), usage: map[string]usage{}}
+	disks, idle := w.physicalDisks()
+	t := &topology{disks: disks, usage: map[string]usage{}}
 	byNum := map[string]string{}
 	for _, d := range t.disks {
 		byNum[d.Device] = d.ID
@@ -469,6 +570,11 @@ func (w *win) storageScan(_ context.Context, ttl time.Duration) error {
 	for i := 0; i < 26; i++ {
 		letter := string(rune('A' + i))
 		root, _ := windows.UTF16PtrFromString(letter + `:\`)
+		if old, ok := w.volumes[letter]; ok && mask&(1<<i) != 0 && allIn(idle, old.v.DiskIDs) {
+			t.volumes, t.usage[old.v.ID] = append(t.volumes, old.v), old.usage
+			continue
+		}
+		delete(w.volumes, letter)
 		if mask&(1<<i) == 0 || windows.GetDriveType(root) != windows.DRIVE_FIXED {
 			continue
 		}
@@ -495,10 +601,19 @@ func (w *win) storageScan(_ context.Context, ttl time.Duration) error {
 		}
 		t.volumes = append(t.volumes, v)
 		t.usage[v.ID] = usage{total: total, used: total - free, avail: avail}
+		w.volumes[letter] = scannedVolume{v, t.usage[v.ID]}
 	}
 	cur, now := map[string]smartDisk{}, time.Now()
 	for _, d := range t.disks {
-		cur[d.ID] = keepAwake(w.awake, d.ID, diskSmart(d), now)
+		s := smartDisk{Asleep: true}
+		if !idle[d.ID] {
+			s = diskSmart(d)
+			if h, err := openDevice(`\\.\` + d.Device); err == nil {
+				w.quiet.scanned(d, diskCounters(h)) // last, so that this scan does not count as use
+				windows.CloseHandle(h)
+			}
+		}
+		cur[d.ID] = keepAwake(w.awake, d.ID, s, now)
 	}
 	temps := w.health.merge(w.r, t, cur, "Windows storage driver", "", now)
 	info := func(d model.Disk) (string, string, string) {
@@ -506,6 +621,9 @@ func (w *win) storageScan(_ context.Context, ttl time.Duration) error {
 			if _, ok := diskTemp(d.Device); ok {
 				return "Windows storage", "ok", ""
 			}
+		}
+		if idle[d.ID] {
+			return "SMART", "ok", "The disk is idle, so it is left alone and can go to sleep"
 		}
 		return w.health.tempInfo(d, "SMART")
 	}
@@ -566,11 +684,12 @@ func (w *win) diskio(_ context.Context, ttl time.Duration) error {
 
 // adapters lists the graphics adapters Windows has present right now. The
 // registry alone would also list cards that were removed long ago.
-func adapters() (out []model.GPU) {
+func adapters() (out []model.GPU, pci map[string]string) {
+	pci = map[string]string{}
 	class := windows.GUID{Data1: 0x4d36e968, Data2: 0xe325, Data3: 0x11ce, Data4: [8]byte{0xbf, 0xc1, 0x08, 0x00, 0x2b, 0xe1, 0x03, 0x18}}
 	set, err := windows.SetupDiGetClassDevsEx(&class, "PCI", 0, windows.DIGCF_PRESENT, 0, "")
 	if err != nil {
-		return nil
+		return nil, pci
 	}
 	defer set.Close()
 	for i := 0; i < 16; i++ {
@@ -609,6 +728,9 @@ func adapters() (out []model.GPU) {
 			k.Close()
 		}
 		out = append(out, g)
+		if p := pciID(id); p != "" {
+			pci[g.ID] = p
+		}
 	}
 	return
 }
@@ -620,6 +742,11 @@ type nvml struct {
 	ids  []string
 }
 
+// call runs one NVML function. Pointers must be converted to uintptr in the call
+// itself: the directive then keeps what they point at in place. Converted any
+// earlier, Go may move the variable while the driver writes to its old address.
+//
+//go:uintptrescapes
 func (n *nvml) call(name string, args ...uintptr) bool {
 	p := n.dll.NewProc(name)
 	if p.Find() != nil {
@@ -628,6 +755,16 @@ func (n *nvml) call(name string, args ...uintptr) bool {
 	r, _, _ := p.Call(args...)
 	return uint32(r) == 0
 }
+
+type nvmlMemory2 struct {
+	version                     uint32
+	total, reserved, free, used uint64
+}
+
+type nvmlFanSpeed struct{ version, fan, speed uint32 }
+
+// nvmlVersion is how NVML tells the layouts of a structure apart.
+func nvmlVersion(size uintptr, v uint32) uint32 { return uint32(size) | v<<24 }
 
 func newNVML() *nvml {
 	n := &nvml{dll: windows.NewLazySystemDLL("nvml.dll")}
@@ -639,11 +776,13 @@ func newNVML() *nvml {
 
 func (n *nvml) text(name string, h uintptr) string {
 	b := make([]byte, 96)
-	args := []uintptr{h, uintptr(unsafe.Pointer(&b[0])), 96}
+	ok := false
 	if h == 0 {
-		args = args[1:]
+		ok = n.call(name, uintptr(unsafe.Pointer(&b[0])), 96)
+	} else {
+		ok = n.call(name, h, uintptr(unsafe.Pointer(&b[0])), 96)
 	}
-	if !n.call(name, args...) {
+	if !ok {
 		return ""
 	}
 	return windows.ByteSliceToString(b)
@@ -652,31 +791,41 @@ func (n *nvml) text(name string, h uintptr) string {
 func (n *nvml) values(h uintptr) map[string]float64 {
 	out := map[string]float64{}
 	var a, b uint32
-	pa, pb := uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&b))
-	if n.call("nvmlDeviceGetTemperature", h, 0, pa) {
+	if n.call("nvmlDeviceGetTemperature", h, 0, uintptr(unsafe.Pointer(&a))) {
 		out["temp"] = float64(a)
 	}
 	var util struct{ gpu, mem uint32 }
 	if n.call("nvmlDeviceGetUtilizationRates", h, uintptr(unsafe.Pointer(&util))) {
 		out["util"] = float64(util.gpu)
 	}
+	// The first version of this call counts memory the driver reserves for itself
+	// as used; nvidia-smi and the second version do not.
+	mem2 := nvmlMemory2{version: nvmlVersion(unsafe.Sizeof(nvmlMemory2{}), 2)}
 	var mem struct{ total, free, used uint64 }
-	if n.call("nvmlDeviceGetMemoryInfo", h, uintptr(unsafe.Pointer(&mem))) {
+	if n.call("nvmlDeviceGetMemoryInfo_v2", h, uintptr(unsafe.Pointer(&mem2))) {
+		out["vram"] = float64(mem2.used)
+	} else if n.call("nvmlDeviceGetMemoryInfo", h, uintptr(unsafe.Pointer(&mem))) {
 		out["vram"] = float64(mem.used)
 	}
-	if n.call("nvmlDeviceGetPowerUsage", h, pa) {
+	// Only newer drivers know the speed; older ones give a percentage, which is
+	// not a speed and is left out. The first fan stands for the card.
+	fan := nvmlFanSpeed{version: nvmlVersion(unsafe.Sizeof(nvmlFanSpeed{}), 1)}
+	if n.call("nvmlDeviceGetFanSpeedRPM", h, uintptr(unsafe.Pointer(&fan))) {
+		out["fan"] = float64(fan.speed)
+	}
+	if n.call("nvmlDeviceGetPowerUsage", h, uintptr(unsafe.Pointer(&a))) {
 		out["power"] = float64(a) / 1000
 	}
-	if n.call("nvmlDeviceGetClockInfo", h, 0, pa) {
+	if n.call("nvmlDeviceGetClockInfo", h, 0, uintptr(unsafe.Pointer(&a))) {
 		out["clock"] = float64(a) * 1e6
 	}
-	if n.call("nvmlDeviceGetClockInfo", h, 2, pa) {
+	if n.call("nvmlDeviceGetClockInfo", h, 2, uintptr(unsafe.Pointer(&a))) {
 		out["memclock"] = float64(a) * 1e6
 	}
-	if n.call("nvmlDeviceGetEncoderUtilization", h, pa, pb) {
+	if n.call("nvmlDeviceGetEncoderUtilization", h, uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&b))) {
 		out["enc"] = float64(a)
 	}
-	if n.call("nvmlDeviceGetDecoderUtilization", h, pa, pb) {
+	if n.call("nvmlDeviceGetDecoderUtilization", h, uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&b))) {
 		out["dec"] = float64(a)
 	}
 	return out

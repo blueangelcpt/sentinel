@@ -16,10 +16,19 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 | Linux agent: mergerFS pool | yes | mergerFS list | nastergal |
 | Linux agent: AMD CPUs, LVM, software RAID, batteries, hybrid Intel cores, arm64 | yes | core lists | no |
 | Windows agent: CPU load, memory, network, disks, volumes | yes | byte layouts | `check` only, on a GitHub virtual machine (Windows Server 2025), run as administrator |
-| Windows agent: service, install scripts, memory modules, NVIDIA, battery | yes | byte layouts | **no** |
+| The same on Windows 11, with P and E cores and memory modules | yes | byte layouts | `check` only, as an ordinary user: BLUE (i5-14400F, MSI PRO B760M-E DDR4) |
+| Windows agent: NVIDIA through NVML, with fan speed | yes | stack growth, structure versions | `check` only: BLUE (RTX 3070 Ti, driver 616.92). Fan speed not compared with another tool |
+| Windows agent: CPU clock from the performance counter | yes | needs two samples | BLUE, also as a service: 3,928 MHz against 3,924 in Windows |
+| Windows sensor helper through PawnIO 2.2: Intel CPU and core temperatures, package power; NCT6687D board temperature and fans | yes | simulated chip and registers, refused writes | BLUE, with Memory Integrity on and FanControl running. Values not yet compared with another tool |
+| Windows sensor helper: Nuvoton NCT6779 to NCT6798 | yes | simulated chip, refused writes | **no** |
+| Windows: graphics statistics (Intel, AMD, Intel Arc) | yes | engine arithmetic | BLUE's NVIDIA card only: same clocks, temperature and load as NVIDIA's tool and Windows. **No** Intel or AMD graphics yet |
+| Windows: idle hard disks can go to sleep | yes | yes | BLUE: with the agent running, an unused disk slept 22 minutes after its last use, as with the agent stopped, and stayed asleep for over 3 minutes until a program used it. Starting the agent wakes sleeping disks once |
+| `install.ps1`: PawnIO | yes | no | Download, checksum and version check on BLUE. The driver installation itself: **no** |
+| Windows agent: install script, update that keeps the identity, services, joining the server | yes | no | BLUE |
+| Windows agent: uninstall, restart, sleep; battery | yes | no | **no** |
 | SMART and disk temperatures on Linux, through smartctl 7.4 and 7.5 | yes | sample output | phantom, aquaron (USB and NVMe), nastergal: 13 disks; bad-sector and error counts match smartd's logs |
 | SMART: sleeping, failing or unsupported disks | yes | sample output | no |
-| SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe only, on the same virtual machine. SATA, hard disks and running without administrator rights: **no** |
+| SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe on the same virtual machine. BLUE, without administrator rights: NVMe (Crucial P310) and two SATA hard disks (ST3000VX000, ST2000DM008); values not compared with another tool |
 | Intel graphics on Linux: Arc through xe (temperatures, fan, power, clock), integrated (listed, no sensor) | yes | names | aquaron (Arc Pro B60), nastergal (HD 4600) |
 | Load of Intel graphics on Linux | yes | layouts | aquaron (compute, under a language model), nastergal (idle desktop only). Video engines under load: no |
 | Memory use of Intel Arc on Linux | yes | layouts | aquaron: rose and fell with a language model, in line with its own figure |
@@ -32,10 +41,11 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 - Some older NVIDIA cards, such as the GT 730, do not report load. Their driver answers "N/A".
 - Drives the desktop mounts under `/run/media/<user>` or `/media/<user>` are private to that user, so the agent cannot read their space. Seen on aquaron. Mounting them elsewhere through `/etc/fstab` avoids it.
 
+- Windows: "memory cached" read about 1.4 GB on BLUE where the standby and modified lists together were 1.7 GB. Not explained yet.
+
 ## Not built yet
 
-- Windows CPU, board and fan sensors. They need a hardware driver; see "Findings" in `CLAUDE.md`. Shown as "missing dependency".
-- Windows AMD and Intel graphics readings (adapters are listed).
+- Windows: temperature and power of AMD processors, and board chips other than the NCT6687D and the NCT6779 to NCT6798. The helper names the chip it found.
 - Memory modules and CPU power on Linux need root, which the agent does not have.
 - AMD graphics on Linux.
 - Network scan and the screen for it.

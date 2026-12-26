@@ -9,7 +9,7 @@ Self-hosted hardware monitoring for the computers on a home network. One Linux s
 
 *Screenshots show the built-in demo fleet, not real computers.*
 
-> **Status: early.** The server and the Linux agent work on three real computers so far. The Windows agent has only run its self-check on a virtual machine, **not yet on a real Windows PC**. See [what was verified, and on what](docs/STATUS.md).
+> **Status: early.** The server and the Linux agent work on three real computers so far, the Windows agent **on one Windows 11 PC**. See [what was verified, and on what](docs/STATUS.md).
 
 ## What it does
 
@@ -23,18 +23,18 @@ Self-hosted hardware monitoring for the computers on a home network. One Linux s
 
 ## What it can read
 
-| | Linux | Windows 11 (not yet tested on a real PC) |
+| | Linux | Windows 11 (tested on one PC) |
 | --- | --- | --- |
 | CPU load, per core | yes | yes |
-| CPU temperature | yes | needs a hardware driver, not built |
-| CPU clock | yes | not built |
+| CPU temperature | yes | Intel, with the PawnIO driver |
+| CPU clock | yes | yes |
 | Memory, network, volumes, disk throughput | yes | yes |
 | SMART health and disk temperature | yes, with `smartctl` | yes, nothing to install |
-| Board temperature and fans | yes, where the kernel supports the chip | not built |
+| Board temperature and fans | yes, where the kernel supports the chip | some Nuvoton chips, with PawnIO |
 | NVIDIA graphics | yes | yes |
-| Intel Arc graphics | load, memory, temperatures, fan, power, clock | listed only |
-| Intel graphics inside a processor | load | listed only |
-| AMD graphics | not built | listed only |
+| Intel Arc graphics | load, memory, temperatures, fan, power, clock | load, and what the driver reports; not yet tried |
+| Intel graphics inside a processor | load | load, and what the driver reports; not yet tried |
+| AMD graphics | not built | load, and what the driver reports; not yet tried |
 | mergerFS pools | yes | |
 
 macOS has no agent yet.

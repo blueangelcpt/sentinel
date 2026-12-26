@@ -122,7 +122,7 @@ func (s *Server) postPairing(w http.ResponseWriter, r *http.Request) {
 		steps = []step{
 			{Title: "Download the agent and copy it to that computer", Href: "/api/v1/agent-package/sentinel-agent-windows.zip", Note: "It carries the key to this server. Do not share it outside your network."},
 			{Title: "Unpack it, then open PowerShell as administrator in the sentinel-agent folder"},
-			{Title: "Install", Command: `powershell -ExecutionPolicy Bypass -File .\install.ps1`, Note: "Adds a service that starts with Windows. The agent only reads and sends."},
+			{Title: "Install", Command: `powershell -ExecutionPolicy Bypass -File .\install.ps1`, Note: "Adds two services that start with Windows, and only read and send. It also downloads and installs the PawnIO driver (pawnio.eu) for CPU temperature, board temperature and fans. To leave the driver out, for example because a game's anti-cheat system objects to it, add -NoPawnIO."},
 		}
 	case "linux":
 		steps = []step{

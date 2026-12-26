@@ -236,6 +236,37 @@ func keepAwake(last map[string]smartDisk, id string, d smartDisk, now time.Time)
 	return d
 }
 
+// quietDisks remembers each disk as last scanned, with the counters it had then.
+// Windows turns a hard disk off after a time without requests, and questions
+// about its health count as requests. So a hard disk that was not used since the
+// last scan is not asked anything.
+type quietDisks map[string]struct {
+	disk     model.Disk
+	counters string
+}
+
+func (q quietDisks) scanned(d model.Disk, counters string) {
+	q[d.Device] = struct {
+		disk     model.Disk
+		counters string
+	}{d, counters}
+}
+
+func (q quietDisks) idle(device, counters string) (model.Disk, bool) {
+	old, ok := q[device]
+	return old.disk, ok && old.disk.Kind == "hdd" && counters != "" && counters == old.counters
+}
+
+// allIn tells whether there are ids and every one is in the set.
+func allIn(set map[string]bool, ids []string) bool {
+	for _, id := range ids {
+		if !set[id] {
+			return false
+		}
+	}
+	return len(ids) > 0
+}
+
 // diskHealth holds the last published health of each disk.
 type diskHealth struct {
 	mu      sync.Mutex

@@ -7,9 +7,15 @@ import (
 	"path/filepath"
 
 	"golang.org/x/sys/windows/svc"
+
+	"sentinel/internal/collect"
 )
 
-type service struct{ config, dir string }
+type service struct {
+	run func(context.Context) error
+	// at once: the work cannot be interrupted, and leaves nothing half done
+	abrupt bool
+}
 
 // Execute answers the Windows service manager while the agent runs.
 func (s service) Execute(_ []string, req <-chan svc.ChangeRequest, st chan<- svc.Status) (bool, uint32) {
@@ -17,7 +23,7 @@ func (s service) Execute(_ []string, req <-chan svc.ChangeRequest, st chan<- svc
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
-	go func() { done <- start(ctx, s.config, s.dir) }()
+	go func() { done <- s.run(ctx) }()
 	st <- svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown}
 	for {
 		select {
@@ -34,7 +40,9 @@ func (s service) Execute(_ []string, req <-chan svc.ChangeRequest, st chan<- svc
 			case svc.Stop, svc.Shutdown:
 				st <- svc.Status{State: svc.StopPending, WaitHint: 8000}
 				cancel()
-				<-done
+				if !s.abrupt {
+					<-done
+				}
 				return false, 0
 			}
 		}
@@ -56,5 +64,17 @@ func serve(ctx context.Context, config, dir string) error {
 		defer f.Close()
 		slog.SetDefault(slog.New(slog.NewTextHandler(f, nil)))
 	}
-	return svc.Run("SentinelAgent", service{config, dir})
+	return svc.Run("SentinelAgent", service{run: func(ctx context.Context) error { return start(ctx, config, dir) }})
+}
+
+// serveSensors runs the sensor helper, as a service or by hand.
+func serveSensors(ctx context.Context, once bool) error {
+	if once {
+		return collect.SensorsOnce(os.Stdout)
+	}
+	is, err := svc.IsWindowsService()
+	if err != nil || !is {
+		return collect.ServeSensors(ctx)
+	}
+	return svc.Run("SentinelSensors", service{run: collect.ServeSensors, abrupt: true})
 }
