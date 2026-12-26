@@ -9,7 +9,7 @@ Self-hosted hardware monitoring for the computers on a home network. One Linux s
 
 *Screenshots show the built-in demo fleet, not real computers.*
 
-> **Status: early.** The server and the Linux agent work on three real computers so far. The Windows agent is complete enough to build, but **has not yet run on a Windows PC**. See [what was verified, and on what](docs/STATUS.md).
+> **Status: early.** The server and the Linux agent work on three real computers so far. The Windows agent has only run its self-check on a virtual machine, **not yet on a real Windows PC**. See [what was verified, and on what](docs/STATUS.md).
 
 ## What it does
 
@@ -23,7 +23,7 @@ Self-hosted hardware monitoring for the computers on a home network. One Linux s
 
 ## What it can read
 
-| | Linux | Windows 11 (not yet tested) |
+| | Linux | Windows 11 (not yet tested on a real PC) |
 | --- | --- | --- |
 | CPU load, per core | yes | yes |
 | CPU temperature | yes | needs a hardware driver, not built |

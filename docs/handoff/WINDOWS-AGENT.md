@@ -1,6 +1,6 @@
 # Brief: finish the Sentinel agent for Windows 11
 
-You are working on one of the owner's Windows 11 PCs. The agent already exists and compiles, but **has never run on Windows**. Prove it on this machine, fix what is wrong, then add the sensors it lacks. Do not start again from scratch.
+You are working on one of the owner's Windows 11 PCs. The agent already exists, but **has never run on a real Windows PC**. Only `check` has run, as administrator, on GitHub's Windows Server virtual machine, where CPU load, memory, network, volumes and NVMe health gave readings. See the `windows-agent` job in the CI log. Prove it on this machine, fix what is wrong, then add the sensors it lacks. Do not start again from scratch.
 
 Read `CLAUDE.md` first, then this file. `docs/STATUS.md` says what was verified and where. `docs/briefs/` holds the original briefs; where they say the server runs on Windows, they are out of date.
 
@@ -27,13 +27,13 @@ The server, database and dashboard are installed and running on phantom. Its add
 
 | Reading | How | State on Windows |
 | --- | --- | --- |
-| CPU load, per core | `NtQuerySystemInformation` | written, not run |
-| Memory, modules | `GlobalMemoryStatusEx`, SMBIOS | written, not run |
-| Network | `GetIfTable2`, physical adapters only | written, not run |
-| Disk throughput, volumes | disk IOCTLs, opened with no access rights | written, not run |
-| SSD and NVMe temperature | `StorageDeviceTemperatureProperty` | written, not run |
-| SMART, hard disk temperature | `IOCTL_STORAGE_PREDICT_FAILURE`; NVMe health log page | written, not run |
-| NVIDIA graphics | `nvml.dll` | written, not run |
+| CPU load, per core | `NtQuerySystemInformation` | not run on a PC |
+| Memory, modules | `GlobalMemoryStatusEx`, SMBIOS | not run on a PC |
+| Network | `GetIfTable2`, physical adapters only | not run on a PC |
+| Disk throughput, volumes | disk IOCTLs, opened with no access rights | not run on a PC |
+| SSD and NVMe temperature | `StorageDeviceTemperatureProperty` | not run on a PC |
+| SMART, hard disk temperature | `IOCTL_STORAGE_PREDICT_FAILURE`; NVMe health log page | not run on a PC |
+| NVIDIA graphics | `nvml.dll` | not run on a PC |
 | AMD and Intel graphics | listed by name only | no readings |
 | CPU temperature, clock and power; board temperature; fans | needs a hardware driver | not built, shown as "missing dependency" |
 

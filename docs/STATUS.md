@@ -15,10 +15,11 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 | Linux agent: NVMe, i5-7400, i7-4790K | yes | parsers | aquaron, nastergal |
 | Linux agent: mergerFS pool | yes | mergerFS list | nastergal |
 | Linux agent: AMD CPUs, LVM, software RAID, batteries, hybrid Intel cores, arm64 | yes | core lists | no |
-| Windows agent: all collectors, service, install scripts | yes | byte layouts | **no** |
+| Windows agent: CPU load, memory, network, disks, volumes | yes | byte layouts | `check` only, on a GitHub virtual machine (Windows Server 2025), run as administrator |
+| Windows agent: service, install scripts, memory modules, NVIDIA, battery | yes | byte layouts | **no** |
 | SMART and disk temperatures on Linux, through smartctl 7.4 and 7.5 | yes | sample output | phantom, aquaron (USB and NVMe), nastergal: 13 disks; bad-sector and error counts match smartd's logs |
 | SMART: sleeping, failing or unsupported disks | yes | sample output | no |
-| SMART and mechanical disk temperatures on Windows, without smartctl or administrator rights | yes | byte layouts | **no** |
+| SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe only, on the same virtual machine. SATA, hard disks and running without administrator rights: **no** |
 | Intel graphics on Linux: Arc through xe (temperatures, fan, power, clock), integrated (listed, no sensor) | yes | names | aquaron (Arc Pro B60), nastergal (HD 4600) |
 | Board temperature and fans through nct6775 | yes | no | phantom (NCT6779), nastergal (NCT6791), aquaron (NCT6795) |
 | Linux install script | n/a | syntax only | phantom (systemd 255), aquaron (259), nastergal (261) |

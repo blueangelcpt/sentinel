@@ -9,6 +9,8 @@ SENTINEL_LOAD=1 go test -run TestLoad -v ./internal/server
 cd web && node scripts/live.mjs ../build <empty folder>    # real server, agent and browser
 ```
 
+GitHub runs the Go tests, the web build, and the Windows agent's tests and self-check on every push and pull request (`.github/workflows/ci.yml`). The live check, the load test and the console's own checks are run by hand.
+
 The console's own checks against the demo fleet are in `web/README.md`.
 
 ## Load, 2026-12-26 on phantom (i5-4590, database on a mechanical disk)
