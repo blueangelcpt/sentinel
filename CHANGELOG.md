@@ -9,6 +9,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - README, changelog, license and automated checks on Linux and Windows.
 - A brief for finishing the Windows agent, and a script that builds only that agent.
 
+## 0.4.1 - 2026-12-26
+
+### Fixed
+
+- The graphics helper no longer keeps an idle Intel Arc card awake when the desktop wakes it for a moment.
+
+## 0.4.0 - 2026-12-26
+
+### Added
+
+- Load of Intel graphics on Linux, and memory use of Intel Arc cards, read by a separate helper without root rights or network access.
+
 ## 0.3.0 - 2026-12-26
 
 ### Added

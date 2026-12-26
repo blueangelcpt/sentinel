@@ -32,7 +32,8 @@ Self-hosted hardware monitoring for the computers on a home network. One Linux s
 | SMART health and disk temperature | yes, with `smartctl` | yes, nothing to install |
 | Board temperature and fans | yes, where the kernel supports the chip | not built |
 | NVIDIA graphics | yes | yes |
-| Intel Arc graphics | temperatures, fan, power, clock | listed only |
+| Intel Arc graphics | load, memory, temperatures, fan, power, clock | listed only |
+| Intel graphics inside a processor | load | listed only |
 | AMD graphics | not built | listed only |
 | mergerFS pools | yes | |
 

@@ -8,6 +8,7 @@ agent (each computer) ──TLS 1.3, outbound only──▶ server (Linux) ─�
 - **Server** (`internal/server`). One process. Live state is in memory behind one lock; SQLite holds everything that must survive.
 - **Console** (`web`). Built by Vite and embedded in the server binary.
 - **Disk health helper** (`sentinel-agent smart`, Linux). Runs `smartctl` as root once a minute and writes the results to `/run/sentinel-smart/smart.json` for the agent. Sleeping disks are left asleep. Old, steady bad-sector counts mark a disk "needs attention"; an alert comes only when a count rises or the drive predicts failure.
+- **Graphics helper** (`sentinel-agent gpu`, Linux). Reads the load and memory use of Intel graphics every 3 seconds and writes them to `/run/sentinel-gpu/gpu.json`. The kernel gives load only to programs with `CAP_PERFMON`. Open `xe` counters keep the card awake, so the helper opens them only when the card's sleep counter shows it was awake, and closes them when it is idle. Load is that of the busiest engine.
 
 ## Decisions
 

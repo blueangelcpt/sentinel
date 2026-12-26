@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 [ -f env.sh ] && . ./env.sh
-version=${VERSION:-0.3.0}
+version=${VERSION:-0.4.1}
 flags="-s -w -X sentinel/internal/model.Version=$version"
 [ -d web/node_modules ] || (cd web && npm ci)
 (cd web && npm run build)

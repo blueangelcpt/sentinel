@@ -126,7 +126,7 @@ func (w *win) inventory() {
 	w.r.Define(missing("board.temp", "Motherboard", "board", "temperature", "missing-dependency", needsHelper))
 	inv, _ := w.r.Inventory()
 	for _, g := range inv.GPUs {
-		defineGPU(w.r, g, "none", nil, "This agent version reads NVIDIA adapters only")
+		defineGPU(w.r, g, "none", nil, "This agent version reads NVIDIA adapters only", nil)
 	}
 	w.r.Capability(model.Capability{Name: "CPU, board and fan sensors", State: "missing-dependency", Detail: needsHelper})
 }
@@ -706,7 +706,7 @@ func (n *nvml) read(r *Registry, ttl time.Duration) error {
 				for k := range n.values(h) {
 					have[k] = true
 				}
-				defineGPU(r, g, "NVML", have, "The NVIDIA driver does not report this for the "+g.Short)
+				defineGPU(r, g, "NVML", have, "The NVIDIA driver does not report this for the "+g.Short, nil)
 				n.devs, n.ids = append(n.devs, h), append(n.ids, g.ID)
 				break
 			}

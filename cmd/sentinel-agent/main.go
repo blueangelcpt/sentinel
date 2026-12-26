@@ -37,12 +37,14 @@ func main() {
 		err = serve(ctx, *config, *dir)
 	case "smart":
 		err = collect.ServeSmart(ctx)
+	case "gpu":
+		err = collect.ServeGPU(ctx)
 	case "check":
 		agent.Check(ctx, os.Stdout)
 	case "version":
 		fmt.Println(model.Version)
 	default:
-		fmt.Println("sentinel-agent run -dir folder [-config file]   report to the server\nsentinel-agent check                            show what can be read here\nsentinel-agent smart                            disk health helper (Linux, needs root)\nsentinel-agent version")
+		fmt.Println("sentinel-agent run -dir folder [-config file]   report to the server\nsentinel-agent check                            show what can be read here\nsentinel-agent smart                            disk health helper (Linux, needs root)\nsentinel-agent gpu                              Intel graphics helper (Linux, needs CAP_PERFMON)\nsentinel-agent version")
 	}
 	if err != nil {
 		slog.Error("stopped", "error", err)
