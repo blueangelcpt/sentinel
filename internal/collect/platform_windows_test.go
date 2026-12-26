@@ -1,8 +1,12 @@
 package collect
 
 import (
+	"context"
 	"testing"
+	"time"
 	"unsafe"
+
+	"sentinel/internal/model"
 )
 
 // NVML refuses a structure whose version does not carry its exact size.
@@ -61,5 +65,25 @@ func TestNVMLAnswersSurviveStackGrowth(t *testing.T) {
 	}
 	if lost > 0 {
 		t.Fatalf("%d of 800 answers were lost", lost)
+	}
+}
+
+// The first sample only starts the measurement; it must not show as a reading.
+func TestClockNeedsTwoSamples(t *testing.T) {
+	r := NewRegistry()
+	r.Define(model.Sensor{Key: "cpu.clock"})
+	c := &clock{r: r}
+	if err := c.read(context.Background(), time.Minute); err != nil {
+		t.Skip("no performance counters here: ", err)
+	}
+	if v := r.Values()["cpu.clock"]; v != nil {
+		t.Fatal("a reading without a measurement", *v)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if err := c.read(context.Background(), time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if v := r.Values()["cpu.clock"]; v == nil || *v < 1e8 || *v > 1e10 {
+		t.Fatal("not a clock speed in Hz", v)
 	}
 }

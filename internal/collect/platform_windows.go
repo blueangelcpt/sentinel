@@ -29,6 +29,12 @@ var (
 	pDevicePower     = kernel32.NewProc("GetDevicePowerState")
 	pFreeMibTable    = iphlpapi.NewProc("FreeMibTable")
 	pPerformanceInfo = psapi.NewProc("GetPerformanceInfo")
+	pdh              = windows.NewLazySystemDLL("pdh.dll")
+	pPdhOpen         = pdh.NewProc("PdhOpenQueryW")
+	pPdhAdd          = pdh.NewProc("PdhAddEnglishCounterW")
+	pPdhCollect      = pdh.NewProc("PdhCollectQueryData")
+	pPdhValue        = pdh.NewProc("PdhGetFormattedCounterValue")
+	pPdhClose        = pdh.NewProc("PdhCloseQuery")
 )
 
 const needsHelper = "Windows gives this only to a hardware driver. The sensor helper that would read it is not part of this version"
@@ -49,7 +55,7 @@ func platform(_ context.Context, r *Registry) []task {
 	w := &win{r: r, busy: newBusy(), net: newRates(), disk: newRates(), health: newDiskHealth(), awake: map[string]smartDisk{}, pageSize: uint64(windows.Getpagesize())}
 	w.inventory()
 	t := []task{
-		{"cpu", 0, w.cpu}, {"memory", 0, w.memory}, {"network", 0, w.network}, {"diskio", 0, w.diskio},
+		{"cpu", 0, w.cpu}, {"cpuclock", 0, (&clock{r: r}).read}, {"memory", 0, w.memory}, {"network", 0, w.network}, {"diskio", 0, w.diskio},
 		{"battery", 10 * time.Second, w.battery}, {"storage", time.Minute, w.storageScan}, {"disktemp", 5 * time.Second, w.diskTemps},
 	}
 	if n := newNVML(); n != nil {
@@ -121,14 +127,14 @@ func (w *win) inventory() {
 		w.r.Define(model.Sensor{Key: fmt.Sprintf("core.%d.util", c.ID), Label: coreLabel(c) + " load", Component: "processor", Quantity: "percent", Source: "os"})
 	}
 	w.r.Define(missing("cpu.temp", "CPU package", "processor", "temperature", "missing-dependency", needsHelper))
-	w.r.Define(missing("cpu.clock", "CPU clock", "processor", "frequency", "missing-dependency", needsHelper))
+	w.r.Define(model.Sensor{Key: "cpu.clock", Label: "CPU clock", Component: "processor", Quantity: "frequency", Source: "Windows performance counter"})
 	w.r.Define(missing("cpu.power", "CPU package power", "processor", "power", "missing-dependency", needsHelper))
 	w.r.Define(missing("board.temp", "Motherboard", "board", "temperature", "missing-dependency", needsHelper))
 	inv, _ := w.r.Inventory()
 	for _, g := range inv.GPUs {
 		defineGPU(w.r, g, "none", nil, "This agent version reads NVIDIA adapters only")
 	}
-	w.r.Capability(model.Capability{Name: "CPU, board and fan sensors", State: "missing-dependency", Detail: needsHelper})
+	w.r.Capability(model.Capability{Name: "CPU temperature and power, board and fan sensors", State: "missing-dependency", Detail: needsHelper})
 }
 
 func firmware() []byte {
@@ -222,6 +228,47 @@ func (w *win) cpu(_ context.Context, ttl time.Duration) error {
 		if v, ok := w.busy.next(k, idle[c], total[c]); ok {
 			w.r.Set(k, v, ttl)
 		}
+	}
+	return nil
+}
+
+// clock reads the speed the cores really ran at since the last call. Windows
+// measures it with the processor's own cycle counters, averaged over all
+// threads; it is the speed Task Manager shows. It needs no driver.
+type clock struct {
+	r              *Registry
+	query, counter uintptr
+}
+
+func (c *clock) read(_ context.Context, ttl time.Duration) error {
+	if c.query == 0 {
+		var q, h uintptr
+		if e, _, _ := pPdhOpen.Call(0, 0, uintptr(unsafe.Pointer(&q))); e != 0 {
+			return fmt.Errorf("performance counters: %#x", e)
+		}
+		path, _ := windows.UTF16PtrFromString(`\Processor Information(_Total)\Actual Frequency`)
+		if e, _, _ := pPdhAdd.Call(q, uintptr(unsafe.Pointer(path)), 0, uintptr(unsafe.Pointer(&h))); e != 0 {
+			pPdhClose.Call(q)
+			return fmt.Errorf("the CPU clock counter: %#x", e)
+		}
+		c.query, c.counter = q, h
+		pPdhCollect.Call(q) // the speed is known from the second sample on
+		return nil
+	}
+	if e, _, _ := pPdhCollect.Call(c.query); e != 0 {
+		return fmt.Errorf("the CPU clock counter: %#x", e)
+	}
+	const formatDouble = 0x200
+	var v struct {
+		status uint32
+		_      uint32
+		mhz    float64
+	}
+	if e, _, _ := pPdhValue.Call(c.counter, formatDouble, 0, uintptr(unsafe.Pointer(&v))); e != 0 || v.status > 1 {
+		return fmt.Errorf("the CPU clock counter: %#x, status %#x", e, v.status)
+	}
+	if v.mhz > 0 {
+		c.r.Set("cpu.clock", v.mhz*1e6, ttl)
 	}
 	return nil
 }

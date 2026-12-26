@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - README, changelog, license and automated checks on Linux and Windows.
 - A brief for finishing the Windows agent, and a script that builds only that agent.
+- CPU clock on Windows, from its own performance counter, without a driver.
 - NVIDIA fan speed on Windows, with drivers new enough to report it.
 
 ### Fixed
