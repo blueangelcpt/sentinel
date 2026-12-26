@@ -273,7 +273,11 @@ func (c *clock) read(_ context.Context, ttl time.Duration) error {
 		_      uint32
 		mhz    float64
 	}
-	if e, _, _ := pPdhValue.Call(c.counter, formatDouble, 0, uintptr(unsafe.Pointer(&v))); e != 0 || v.status > 1 {
+	e, _, _ := pPdhValue.Call(c.counter, formatDouble, 0, uintptr(unsafe.Pointer(&v)))
+	if e >= 0x800007d6 && e <= 0x800007d8 {
+		return nil // these two samples do not make a speed; the next ones do
+	}
+	if e != 0 || v.status > 1 {
 		return fmt.Errorf("the CPU clock counter: %#x, status %#x", e, v.status)
 	}
 	if v.mhz > 0 {
