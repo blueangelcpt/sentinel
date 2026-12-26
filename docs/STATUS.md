@@ -16,10 +16,12 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 | Linux agent: mergerFS pool | yes | mergerFS list | nastergal |
 | Linux agent: AMD CPUs, LVM, software RAID, batteries, hybrid Intel cores, arm64 | yes | core lists | no |
 | Windows agent: CPU load, memory, network, disks, volumes | yes | byte layouts | `check` only, on a GitHub virtual machine (Windows Server 2025), run as administrator |
-| Windows agent: service, install scripts, memory modules, NVIDIA, battery | yes | byte layouts | **no** |
+| The same on Windows 11, with P and E cores and memory modules | yes | byte layouts | `check` only, as an ordinary user: BLUE (i5-14400F, MSI PRO B760M-E DDR4) |
+| Windows agent: NVIDIA through NVML, with fan speed | yes | stack growth, structure versions | `check` only: BLUE (RTX 3070 Ti, driver 616.92). Fan speed not compared with another tool |
+| Windows agent: service, install scripts, reporting to the server, battery | yes | no | **no** |
 | SMART and disk temperatures on Linux, through smartctl 7.4 and 7.5 | yes | sample output | phantom, aquaron (USB and NVMe), nastergal: 13 disks; bad-sector and error counts match smartd's logs |
 | SMART: sleeping, failing or unsupported disks | yes | sample output | no |
-| SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe only, on the same virtual machine. SATA, hard disks and running without administrator rights: **no** |
+| SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe on the same virtual machine. BLUE, without administrator rights: NVMe (Crucial P310) and two SATA hard disks (ST3000VX000, ST2000DM008); values not compared with another tool |
 | Intel graphics on Linux: Arc through xe (temperatures, fan, power, clock), integrated (listed, no sensor) | yes | names | aquaron (Arc Pro B60), nastergal (HD 4600) |
 | Board temperature and fans through nct6775 | yes | no | phantom (NCT6779), nastergal (NCT6791), aquaron (NCT6795) |
 | Linux install script | n/a | syntax only | phantom (systemd 255), aquaron (259), nastergal (261) |
@@ -28,6 +30,8 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 ## Known gaps
 
 - Drives the desktop mounts under `/run/media/<user>` or `/media/<user>` are private to that user, so the agent cannot read their space. Seen on aquaron. Mounting them elsewhere through `/etc/fstab` avoids it.
+
+- Windows: "memory cached" read about 1.4 GB on BLUE where the standby and modified lists together were 1.7 GB. Not explained yet.
 
 ## Not built yet
 

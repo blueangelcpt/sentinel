@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - README, changelog, license and automated checks on Linux and Windows.
 - A brief for finishing the Windows agent, and a script that builds only that agent.
+- NVIDIA fan speed on Windows, with drivers new enough to report it.
+
+### Fixed
+
+- NVIDIA answers on Windows were sometimes lost, so the card could go missing for a moment.
+- NVIDIA memory in use on Windows no longer counts what the driver reserves for itself.
 
 ## 0.3.0 - 2026-12-26
 

@@ -620,6 +620,11 @@ type nvml struct {
 	ids  []string
 }
 
+// call runs one NVML function. Pointers must be converted to uintptr in the call
+// itself: the directive then keeps what they point at in place. Converted any
+// earlier, Go may move the variable while the driver writes to its old address.
+//
+//go:uintptrescapes
 func (n *nvml) call(name string, args ...uintptr) bool {
 	p := n.dll.NewProc(name)
 	if p.Find() != nil {
@@ -628,6 +633,16 @@ func (n *nvml) call(name string, args ...uintptr) bool {
 	r, _, _ := p.Call(args...)
 	return uint32(r) == 0
 }
+
+type nvmlMemory2 struct {
+	version                     uint32
+	total, reserved, free, used uint64
+}
+
+type nvmlFanSpeed struct{ version, fan, speed uint32 }
+
+// nvmlVersion is how NVML tells the layouts of a structure apart.
+func nvmlVersion(size uintptr, v uint32) uint32 { return uint32(size) | v<<24 }
 
 func newNVML() *nvml {
 	n := &nvml{dll: windows.NewLazySystemDLL("nvml.dll")}
@@ -639,11 +654,13 @@ func newNVML() *nvml {
 
 func (n *nvml) text(name string, h uintptr) string {
 	b := make([]byte, 96)
-	args := []uintptr{h, uintptr(unsafe.Pointer(&b[0])), 96}
+	ok := false
 	if h == 0 {
-		args = args[1:]
+		ok = n.call(name, uintptr(unsafe.Pointer(&b[0])), 96)
+	} else {
+		ok = n.call(name, h, uintptr(unsafe.Pointer(&b[0])), 96)
 	}
-	if !n.call(name, args...) {
+	if !ok {
 		return ""
 	}
 	return windows.ByteSliceToString(b)
@@ -652,31 +669,41 @@ func (n *nvml) text(name string, h uintptr) string {
 func (n *nvml) values(h uintptr) map[string]float64 {
 	out := map[string]float64{}
 	var a, b uint32
-	pa, pb := uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&b))
-	if n.call("nvmlDeviceGetTemperature", h, 0, pa) {
+	if n.call("nvmlDeviceGetTemperature", h, 0, uintptr(unsafe.Pointer(&a))) {
 		out["temp"] = float64(a)
 	}
 	var util struct{ gpu, mem uint32 }
 	if n.call("nvmlDeviceGetUtilizationRates", h, uintptr(unsafe.Pointer(&util))) {
 		out["util"] = float64(util.gpu)
 	}
+	// The first version of this call counts memory the driver reserves for itself
+	// as used; nvidia-smi and the second version do not.
+	mem2 := nvmlMemory2{version: nvmlVersion(unsafe.Sizeof(nvmlMemory2{}), 2)}
 	var mem struct{ total, free, used uint64 }
-	if n.call("nvmlDeviceGetMemoryInfo", h, uintptr(unsafe.Pointer(&mem))) {
+	if n.call("nvmlDeviceGetMemoryInfo_v2", h, uintptr(unsafe.Pointer(&mem2))) {
+		out["vram"] = float64(mem2.used)
+	} else if n.call("nvmlDeviceGetMemoryInfo", h, uintptr(unsafe.Pointer(&mem))) {
 		out["vram"] = float64(mem.used)
 	}
-	if n.call("nvmlDeviceGetPowerUsage", h, pa) {
+	// Only newer drivers know the speed; older ones give a percentage, which is
+	// not a speed and is left out. The first fan stands for the card.
+	fan := nvmlFanSpeed{version: nvmlVersion(unsafe.Sizeof(nvmlFanSpeed{}), 1)}
+	if n.call("nvmlDeviceGetFanSpeedRPM", h, uintptr(unsafe.Pointer(&fan))) {
+		out["fan"] = float64(fan.speed)
+	}
+	if n.call("nvmlDeviceGetPowerUsage", h, uintptr(unsafe.Pointer(&a))) {
 		out["power"] = float64(a) / 1000
 	}
-	if n.call("nvmlDeviceGetClockInfo", h, 0, pa) {
+	if n.call("nvmlDeviceGetClockInfo", h, 0, uintptr(unsafe.Pointer(&a))) {
 		out["clock"] = float64(a) * 1e6
 	}
-	if n.call("nvmlDeviceGetClockInfo", h, 2, pa) {
+	if n.call("nvmlDeviceGetClockInfo", h, 2, uintptr(unsafe.Pointer(&a))) {
 		out["memclock"] = float64(a) * 1e6
 	}
-	if n.call("nvmlDeviceGetEncoderUtilization", h, pa, pb) {
+	if n.call("nvmlDeviceGetEncoderUtilization", h, uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&b))) {
 		out["enc"] = float64(a)
 	}
-	if n.call("nvmlDeviceGetDecoderUtilization", h, pa, pb) {
+	if n.call("nvmlDeviceGetDecoderUtilization", h, uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&b))) {
 		out["dec"] = float64(a)
 	}
 	return out
