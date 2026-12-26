@@ -30,6 +30,10 @@ var (
 	pFreeMibTable    = iphlpapi.NewProc("FreeMibTable")
 	pPerformanceInfo = psapi.NewProc("GetPerformanceInfo")
 	pdh              = windows.NewLazySystemDLL("pdh.dll")
+	powrprof         = windows.NewLazySystemDLL("powrprof.dll")
+	pPowerScheme     = powrprof.NewProc("PowerGetActiveScheme")
+	pPowerAC         = powrprof.NewProc("PowerReadACValueIndex")
+	pPowerDC         = powrprof.NewProc("PowerReadDCValueIndex")
 	pPdhOpen         = pdh.NewProc("PdhOpenQueryW")
 	pPdhAdd          = pdh.NewProc("PdhAddEnglishCounterW")
 	pPdhCollect      = pdh.NewProc("PdhCollectQueryData")
@@ -47,10 +51,13 @@ type win struct {
 	health     *diskHealth
 	awake      map[string]smartDisk // what each disk said while awake
 	pageSize   uint64
+	gpuPCI     map[string]string
+	quiet      quietDisks
+	volumes    map[string]scannedVolume // by letter
 }
 
 func platform(_ context.Context, r *Registry) []task {
-	w := &win{r: r, busy: newBusy(), net: newRates(), disk: newRates(), health: newDiskHealth(), awake: map[string]smartDisk{}, pageSize: uint64(windows.Getpagesize())}
+	w := &win{r: r, busy: newBusy(), net: newRates(), disk: newRates(), health: newDiskHealth(), awake: map[string]smartDisk{}, pageSize: uint64(windows.Getpagesize()), quiet: quietDisks{}, volumes: map[string]scannedVolume{}}
 	w.inventory()
 	t := []task{
 		{"cpu", 0, w.cpu}, {"cpuclock", 0, (&clock{r: r}).read}, {"sensors", 0, (&sensors{r: r, cores: w.cores, seen: map[int]bool{}}).read}, {"memory", 0, w.memory}, {"network", 0, w.network}, {"diskio", 0, w.diskio},
@@ -58,6 +65,14 @@ func platform(_ context.Context, r *Registry) []task {
 	}
 	if n := newNVML(); n != nil {
 		t = append(t, task{"nvidia", 0, func(_ context.Context, ttl time.Duration) error { return n.read(r, ttl) }})
+		for id, pci := range w.gpuPCI {
+			if strings.HasPrefix(pci, "VEN_10DE") {
+				delete(w.gpuPCI, id) // NVML knows more
+			}
+		}
+	}
+	if len(w.gpuPCI) > 0 {
+		t = append(t, task{"graphics", 0, (&graphics{r: r, pci: w.gpuPCI}).read})
 	}
 	return t
 }
@@ -118,7 +133,7 @@ func (w *win) inventory() {
 		i.CPU = model.CPU{Model: name, Short: shortCPU(name), Sockets: max(1, sockets), Threads: runtime.NumCPU(), BaseGHz: base, Throttling: "unknown", Cores: w.cores}
 		i.Memory = model.Memory{TotalBytes: int64(mem.totalPhys), SwapBytes: int64(pageTotal), Type: dmi.memType, Modules: dmi.modules}
 		i.MACs = physicalMACs()
-		i.GPUs = adapters()
+		i.GPUs, w.gpuPCI = adapters()
 	})
 	defineBasics(w.r, "os", "Page file used")
 	for _, c := range w.cores {
@@ -127,7 +142,7 @@ func (w *win) inventory() {
 	w.r.Define(model.Sensor{Key: "cpu.clock", Label: "CPU clock", Component: "processor", Quantity: "frequency", Source: "Windows performance counter"})
 	inv, _ := w.r.Inventory()
 	for _, g := range inv.GPUs {
-		defineGPU(w.r, g, "none", nil, "This agent version reads NVIDIA adapters only")
+		defineGPU(w.r, g, "none", nil, "Windows has given no readings for this adapter")
 	}
 }
 
@@ -447,18 +462,58 @@ func property(h windows.Handle, id uint32, size int) ([]byte, error) {
 	return ioctl(h, ioctlQueryProperty, q, size)
 }
 
-func physicalDisks() (out []model.Disk) {
+// disksMaySleep tells whether Windows is set to turn hard disks off at all.
+func disksMaySleep() bool {
+	group := windows.GUID{Data1: 0x0012ee47, Data2: 0x9041, Data3: 0x4b5d, Data4: [8]byte{0x9b, 0x77, 0x53, 0x5f, 0xba, 0x8b, 0x14, 0x42}}
+	setting := windows.GUID{Data1: 0x6738e2c4, Data2: 0xe8a5, Data3: 0x4a42, Data4: [8]byte{0xb1, 0x6a, 0xe0, 0x40, 0xe7, 0x69, 0x75, 0x6e}}
+	var scheme *windows.GUID
+	if e, _, _ := pPowerScheme.Call(0, uintptr(unsafe.Pointer(&scheme))); e != 0 {
+		return true
+	}
+	defer windows.LocalFree(windows.Handle(unsafe.Pointer(scheme)))
+	for _, p := range []*windows.LazyProc{pPowerAC, pPowerDC} {
+		var seconds uint32
+		if e, _, _ := p.Call(0, uintptr(unsafe.Pointer(scheme)), uintptr(unsafe.Pointer(&group)), uintptr(unsafe.Pointer(&setting)), uintptr(unsafe.Pointer(&seconds))); e != 0 || seconds > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// diskCounters are the bytes and requests a disk has handled. Windows counts
+// them itself, so asking does not reach the disk.
+func diskCounters(h windows.Handle) string {
+	b, err := ioctl(h, ioctlPerformance, nil, 88)
+	if err != nil || len(b) < 48 {
+		return ""
+	}
+	return string(b[:16]) + string(b[40:48])
+}
+
+// physicalDisks lists the disks, and those among them that were left alone.
+func (w *win) physicalDisks() (out []model.Disk, idle map[string]bool) {
+	idle = map[string]bool{}
+	maySleep := disksMaySleep()
 	for n := 0; n < 64; n++ {
-		h, err := openDevice(fmt.Sprintf(`\\.\PhysicalDrive%d`, n))
+		dev := fmt.Sprintf("PhysicalDrive%d", n)
+		h, err := openDevice(`\\.\` + dev)
 		if err != nil {
+			delete(w.quiet, dev)
 			continue
 		}
-		if d, ok := diskInfo(h, n); ok {
+		if d, ok := w.quiet.idle(dev, diskCounters(h)); ok && maySleep {
+			out, idle[d.ID] = append(out, d), true
+		} else if d, ok := diskInfo(h, n); ok {
 			out = append(out, d)
 		}
 		windows.CloseHandle(h)
 	}
 	return
+}
+
+type scannedVolume struct {
+	v     model.Volume
+	usage usage
 }
 
 func diskInfo(h windows.Handle, n int) (model.Disk, bool) {
@@ -498,7 +553,8 @@ func diskInfo(h windows.Handle, n int) (model.Disk, bool) {
 }
 
 func (w *win) storageScan(_ context.Context, ttl time.Duration) error {
-	t := &topology{disks: physicalDisks(), usage: map[string]usage{}}
+	disks, idle := w.physicalDisks()
+	t := &topology{disks: disks, usage: map[string]usage{}}
 	byNum := map[string]string{}
 	for _, d := range t.disks {
 		byNum[d.Device] = d.ID
@@ -510,6 +566,11 @@ func (w *win) storageScan(_ context.Context, ttl time.Duration) error {
 	for i := 0; i < 26; i++ {
 		letter := string(rune('A' + i))
 		root, _ := windows.UTF16PtrFromString(letter + `:\`)
+		if old, ok := w.volumes[letter]; ok && mask&(1<<i) != 0 && allIn(idle, old.v.DiskIDs) {
+			t.volumes, t.usage[old.v.ID] = append(t.volumes, old.v), old.usage
+			continue
+		}
+		delete(w.volumes, letter)
 		if mask&(1<<i) == 0 || windows.GetDriveType(root) != windows.DRIVE_FIXED {
 			continue
 		}
@@ -536,10 +597,19 @@ func (w *win) storageScan(_ context.Context, ttl time.Duration) error {
 		}
 		t.volumes = append(t.volumes, v)
 		t.usage[v.ID] = usage{total: total, used: total - free, avail: avail}
+		w.volumes[letter] = scannedVolume{v, t.usage[v.ID]}
 	}
 	cur, now := map[string]smartDisk{}, time.Now()
 	for _, d := range t.disks {
-		cur[d.ID] = keepAwake(w.awake, d.ID, diskSmart(d), now)
+		s := smartDisk{Asleep: true}
+		if !idle[d.ID] {
+			s = diskSmart(d)
+			if h, err := openDevice(`\\.\` + d.Device); err == nil {
+				w.quiet.scanned(d, diskCounters(h)) // last, so that this scan does not count as use
+				windows.CloseHandle(h)
+			}
+		}
+		cur[d.ID] = keepAwake(w.awake, d.ID, s, now)
 	}
 	temps := w.health.merge(w.r, t, cur, "Windows storage driver", "", now)
 	info := func(d model.Disk) (string, string, string) {
@@ -547,6 +617,9 @@ func (w *win) storageScan(_ context.Context, ttl time.Duration) error {
 			if _, ok := diskTemp(d.Device); ok {
 				return "Windows storage", "ok", ""
 			}
+		}
+		if idle[d.ID] {
+			return "SMART", "ok", "The disk is idle, so it is left alone and can go to sleep"
 		}
 		return w.health.tempInfo(d, "SMART")
 	}
@@ -607,11 +680,12 @@ func (w *win) diskio(_ context.Context, ttl time.Duration) error {
 
 // adapters lists the graphics adapters Windows has present right now. The
 // registry alone would also list cards that were removed long ago.
-func adapters() (out []model.GPU) {
+func adapters() (out []model.GPU, pci map[string]string) {
+	pci = map[string]string{}
 	class := windows.GUID{Data1: 0x4d36e968, Data2: 0xe325, Data3: 0x11ce, Data4: [8]byte{0xbf, 0xc1, 0x08, 0x00, 0x2b, 0xe1, 0x03, 0x18}}
 	set, err := windows.SetupDiGetClassDevsEx(&class, "PCI", 0, windows.DIGCF_PRESENT, 0, "")
 	if err != nil {
-		return nil
+		return nil, pci
 	}
 	defer set.Close()
 	for i := 0; i < 16; i++ {
@@ -650,6 +724,9 @@ func adapters() (out []model.GPU) {
 			k.Close()
 		}
 		out = append(out, g)
+		if p := pciID(id); p != "" {
+			pci[g.ID] = p
+		}
 	}
 	return
 }

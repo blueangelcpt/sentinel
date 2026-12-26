@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"maps"
 	"testing"
 	"time"
 	"unsafe"
@@ -86,4 +87,66 @@ func TestClockNeedsTwoSamples(t *testing.T) {
 	if v := r.Values()["cpu.clock"]; v == nil || *v < 1e8 || *v > 1e10 {
 		t.Fatal("not a clock speed in Hz", v)
 	}
+}
+
+// Runs on whatever adapter this computer has, against no made-up numbers.
+func TestGraphicsStatistics(t *testing.T) {
+	r := NewRegistry()
+	gpus, pci := adapters()
+	if len(gpus) == 0 {
+		t.Skip("no graphics adapter")
+	}
+	r.Update(func(i *model.Inventory) { i.GPUs = gpus })
+	g := &graphics{r: r, pci: pci}
+	if err := g.read(context.Background(), time.Minute); err != nil {
+		t.Skip(err)
+	}
+	c := g.cards[0]
+	kinds := map[uint32]bool{}
+	for _, e := range c.engines {
+		kinds[e.kind] = true
+	}
+	if !kinds[1] {
+		t.Errorf("no 3D engine: %+v", c.engines)
+	}
+	time.Sleep(time.Second)
+	v, err := c.values()
+	if u, ok := v["util"]; err != nil || !ok || u < 0 || u > 100 {
+		t.Error(v, err)
+	}
+	t.Log(c.gpu.Model, c.engines, v)
+}
+
+func TestPCIID(t *testing.T) {
+	if s := pciID(`PCI\VEN_8086&DEV_9A49&SUBSYS_87FE103C&REV_01`); s != "VEN_8086&DEV_9A49" {
+		t.Error(s)
+	}
+}
+
+// Two scans of this computer's own disks: the second must say the same, also
+// for hard disks it left alone.
+func TestSecondScanKeepsIdleDisks(t *testing.T) {
+	r := NewRegistry()
+	w := &win{r: r, health: newDiskHealth(), awake: map[string]smartDisk{}, quiet: quietDisks{}, volumes: map[string]scannedVolume{}}
+	scan := func() (map[string]string, map[string]string) {
+		if err := w.storageScan(context.Background(), time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		inv, _ := r.Inventory()
+		disks, volumes := map[string]string{}, map[string]string{}
+		for _, d := range inv.Disks {
+			disks[d.ID] = d.Device + d.Kind + d.Smart
+		}
+		for _, v := range inv.Volumes {
+			volumes[v.ID] = v.Label
+		}
+		return disks, volumes
+	}
+	d1, v1 := scan()
+	d2, v2 := scan()
+	if len(d1) == 0 || !maps.Equal(d1, d2) || !maps.Equal(v1, v2) {
+		t.Error(len(d1), len(d2), len(v1), len(v2))
+	}
+	_, idle := w.physicalDisks()
+	t.Log("disks", len(d2), "left alone", len(idle), "may sleep", disksMaySleep())
 }

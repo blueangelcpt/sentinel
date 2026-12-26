@@ -3,6 +3,8 @@ package collect
 import (
 	"strings"
 	"testing"
+
+	"sentinel/internal/model"
 )
 
 const ata = `{"smartctl":{"exit_status":0},"smart_support":{"available":true,"enabled":true},"smart_status":{"passed":%P},
@@ -65,5 +67,30 @@ func TestSmartNeverInventsAPass(t *testing.T) {
 		if d := parseSmart([]byte(in.j), in.exit); !d.Asleep || d.Temp != nil {
 			t.Errorf("%+v", d)
 		}
+	}
+}
+
+func TestQuietDisks(t *testing.T) {
+	q := quietDisks{}
+	if _, ok := q.idle("PhysicalDrive1", "a"); ok {
+		t.Error("a disk never scanned was skipped")
+	}
+	q.scanned(model.Disk{ID: "x", Device: "PhysicalDrive1", Kind: "hdd"}, "a")
+	if d, ok := q.idle("PhysicalDrive1", "a"); !ok || d.ID != "x" {
+		t.Error("an unused hard disk was not left alone")
+	}
+	if _, ok := q.idle("PhysicalDrive1", "b"); ok {
+		t.Error("a disk in use was skipped")
+	}
+	q.scanned(model.Disk{ID: "x", Device: "PhysicalDrive1", Kind: "hdd"}, "")
+	if _, ok := q.idle("PhysicalDrive1", ""); ok {
+		t.Error("a disk without counters was skipped")
+	}
+	q.scanned(model.Disk{ID: "y", Device: "PhysicalDrive2", Kind: "nvme"}, "a")
+	if _, ok := q.idle("PhysicalDrive2", "a"); ok {
+		t.Error("only hard disks sleep")
+	}
+	if set := map[string]bool{"x": true}; allIn(set, nil) || allIn(set, []string{"x", "y"}) || !allIn(set, []string{"x"}) {
+		t.Error("a volume is idle only if all its disks are")
 	}
 }
