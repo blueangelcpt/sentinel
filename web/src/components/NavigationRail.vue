@@ -14,7 +14,7 @@ const items = [
 </script>
 <template>
   <nav class="rail" :class="{ wide: prefs.navExpanded }" aria-label="Main">
-    <RouterLink to="/" class="brand" aria-label="Sentinel, overview"><BrandMark :size="22" /><span class="t">SENTINEL</span></RouterLink>
+    <RouterLink to="/" class="brand" aria-label="Sentinel, overview"><BrandMark v-if="prefs.navExpanded" class="full" variant="horizontal" :size="168" /><BrandMark class="mark" :size="30" /></RouterLink>
     <ul>
       <li v-for="i in items" :key="i.name">
         <RouterLink :to="{ name: i.name }" class="item" :class="{ on: route.meta.nav === i.name }" :aria-current="route.meta.nav === i.name ? 'page' : undefined" v-tip="prefs.navExpanded ? null : i.label">
@@ -30,8 +30,8 @@ const items = [
 </template>
 <style scoped lang="scss">
 .rail { position: sticky; top: 0; z-index: 40; display: flex; flex-direction: column; width: 52px; height: 100dvh; padding: 0 6px 8px; background: var(--nav); border-right: 1px solid var(--line); }
-.wide { width: 176px; }
-.brand { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 9px; font-weight: 600; letter-spacing: .12em; font-size: 13px; margin-bottom: 4px; }
+.wide { width: 200px; .mark { display: none; } }
+.brand { display: flex; align-items: center; height: 60px; margin-bottom: 4px; } .wide .brand { padding-left: 4px; } .rail:not(.wide) .brand { justify-content: center; }
 .rail:not(.wide) .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 11px; margin-bottom: 2px; border-radius: var(--r-m); color: var(--text-2); white-space: nowrap; transition: background var(--t);
   &:hover { background: var(--surface-2); color: var(--text); } &.on { background: var(--surface-3); color: var(--text); .ic { color: var(--accent); } } }

@@ -1,25 +1,29 @@
 // Sentinel design tokens. Contrast ratios are listed in docs/design-system.md.
 :root {
-  --bg: #0b0f14;
-  --nav: #0e131a;
-  --surface: #121922;
-  --surface-2: #18212d;
-  --surface-3: #1e2936;
-  --line: #273241;
-  --line-strong: #66778c;   // 3:1 on every surface: control outlines
-  --text: #e6edf5;
-  --text-2: #a5b3c5;
-  --text-3: #8a99ac;        // raised from #78889c, which fell to 4.07:1 on --surface-3
+  // Brand: midnight, surface, frost, muted, sky, cobalt, ice (docs/brand-guide.md)
+  --bg: #02081b;
+  --nav: #02081b;
+  --surface: #101927;
+  --surface-2: #16233a;
+  --surface-3: #1c2b41;
+  --line: #24344c;
+  --line-strong: #68809c;   // 3:1 on every surface: control outlines
+  --text: #f9fcff;
+  --text-2: #abbbd0;
+  --text-3: #8c9db4;
 
-  --accent: #60a5fa;
-  --accent-soft: rgb(96 165 250 / 14%);
-  --meter: #7d92ab;         // neutral fill for healthy meters
-  --track: #26313f;
+  --accent: #19affa;
+  --focus: #a6e8ff;         // ice
+  --action: #124fff;        // cobalt, white text 5.85:1
+  --action-hover: #3567ff;
+  --accent-soft: rgb(25 175 250 / 14%);
+  --meter: #7f96b3;         // neutral fill for healthy meters
+  --track: #233249;
 
   --ok: #34d399;
   --warn: #fbbf24;
   --crit: #f87171;
-  --off: #8f9caf;
+  --off: #9eadc3;
   --maint: #c4a7ff;
   --warn-soft: rgb(251 191 36 / 11%);
   --crit-soft: rgb(248 113 113 / 15%);
@@ -28,8 +32,8 @@
   // Series colours, fixed order, validated for colour-vision deficiency on --surface
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #9887ef;
 
-  --sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
   --fs-xs: 11px; --fs-s: 12px; --fs-m: 13px; --fs-l: 15px; --fs-xl: 18px;
 
   --sp1: 4px; --sp2: 8px; --sp3: 12px; --sp4: 16px; --sp5: 24px;

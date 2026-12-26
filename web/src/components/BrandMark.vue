@@ -1,9 +1,16 @@
 <script setup lang="ts">
-/** An open aperture with a sweep passing through its gap: an eye and a radar in one. */
-defineProps<{ size?: number }>()
+import flat from '@/assets/brand/Tray.svg?url'
+import fold from '@/assets/brand/Fold.svg?url'
+import horizontal from '@/assets/brand/Horizontal-Dark.svg?url'
+/**
+ * The Prismatic Fold. Loaded as images, so gradient IDs never collide.
+ * `mark` switches to the flat drawing at 24px and below, where the glass
+ * detail closes up. `horizontal` must be at least 160px wide.
+ */
+const props = withDefaults(defineProps<{ variant?: 'mark' | 'horizontal'; /** Height for the mark, width for the lockups, in design px. */ size?: number }>(), { variant: 'mark', size: 24 })
+const src = () => (props.variant === 'horizontal' ? horizontal : props.size <= 24 ? flat : fold)
 </script>
 <template>
-  <svg :style="{ width: `${(size ?? 20) / 16}rem`, height: `${(size ?? 20) / 16}rem` }" viewBox="0 0 16 16" fill="none" stroke-linecap="round" stroke-width="1.7" aria-hidden="true">
-    <path d="M13.6 5.9A6 6 0 1 1 10.1 2.4" stroke="var(--text)" /><path d="M8 8l4.9-4.9" stroke="var(--accent)" /><circle cx="8" cy="8" r="1.9" fill="var(--accent)" />
-  </svg>
+  <img class="brandmark" :src="src()" alt="" draggable="false" :style="{ [variant === 'mark' ? 'height' : 'width']: `${size / 16}rem` }" />
 </template>
+<style scoped>.brandmark { display: block; flex: none; width: auto; height: auto; }</style>

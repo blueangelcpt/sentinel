@@ -81,9 +81,9 @@ function draw() {
     if (i === 0) {
       const b = bounds(), l = props.limits
       // Limits are two-point series rather than markLines, whose colours leak between items when the chart refreshes.
-      for (const [v, name, col] of l ? ([[l.warn, 'Warning', '#fbbf24'], [l.crit, 'Critical', '#f87171']] as const) : []) if (b.max === undefined || v <= b.max) limitLines.push({ id: name, tooltip: { show: false }, name, type: 'line', data: [[from, v], [to, v]], silent: true, symbol: 'circle', symbolSize: 0.01, showSymbol: true, z: 3, itemStyle: { color: col }, lineStyle: { color: col, type: 'dashed', width: 1, opacity: 0.8 }, label: { show: true, position: 'right', offset: [2 * k, -8 * k], color: col, fontSize: 10 * k, fontFamily: 'IBM Plex Sans', formatter: (p: { dataIndex: number }) => (p.dataIndex === 0 ? `${name} ${v}` : '') } })
+      for (const [v, name, col] of l ? ([[l.warn, 'Warning', '#fbbf24'], [l.crit, 'Critical', '#f87171']] as const) : []) if (b.max === undefined || v <= b.max) limitLines.push({ id: name, tooltip: { show: false }, name, type: 'line', data: [[from, v], [to, v]], silent: true, symbol: 'circle', symbolSize: 0.01, showSymbol: true, z: 3, itemStyle: { color: col }, lineStyle: { color: col, type: 'dashed', width: 1, opacity: 0.8 }, label: { show: true, position: 'right', offset: [2 * k, -8 * k], color: col, fontSize: 10 * k, fontFamily: 'Inter', formatter: (p: { dataIndex: number }) => (p.dataIndex === 0 ? `${name} ${v}` : '') } })
       const flags: Record<string, unknown>[] = []
-      for (const e of marks.value) if (e.at >= from && e.at <= to) flags.push({ xAxis: e.at, lineStyle: { color: '#8a99ac', type: 'dotted', width: 1 }, label: { formatter: '◆', position: 'end', distance: 2, color: '#a5b3c5', fontSize: 9 * k } })
+      for (const e of marks.value) if (e.at >= from && e.at <= to) flags.push({ xAxis: e.at, lineStyle: { color: '#8c9db4', type: 'dotted', width: 1 }, label: { formatter: '◆', position: 'end', distance: 2, color: '#abbbd0', fontSize: 9 * k } })
       // Own series: mixed styles inside one markLine bleed into each other.
       if (flags.length) series.push({ id: 'events', name: 'events', type: 'line', data: [], silent: true, markLine: { silent: true, symbol: 'none', animation: false, data: flags } })
     }
@@ -93,18 +93,18 @@ function draw() {
   const option: EChartsCoreOption = {
     animation: false, backgroundColor: 'transparent',
     grid: { left: 42 * k, right: 10 * k, top: 14 * k, bottom: 20 * k },
-    xAxis: { type: 'time', min: from, max: to, axisLine: { lineStyle: { color: '#3a485a' } }, axisTick: { show: false }, splitLine: { show: false }, splitNumber: Math.max(3, Math.round((el.value?.clientWidth ?? 600) / (170 * k))),
-      axisLabel: { color: '#8a99ac', fontSize: 10.5 * k, fontFamily: 'IBM Plex Mono', hideOverlap: true, formatter: (v: number) => (span > 2.5 * 864e5 ? day(v) : span < 6 * 6e4 ? clock(v) : clock(v, false) === '00:00' ? day(v) : clock(v, false)) }, axisPointer: { show: true, label: { show: false } } },
+    xAxis: { type: 'time', min: from, max: to, axisLine: { lineStyle: { color: '#3a5170' } }, axisTick: { show: false }, splitLine: { show: false }, splitNumber: Math.max(3, Math.round((el.value?.clientWidth ?? 600) / (170 * k))),
+      axisLabel: { color: '#8c9db4', fontSize: 10.5 * k, fontFamily: 'IBM Plex Mono', hideOverlap: true, formatter: (v: number) => (span > 2.5 * 864e5 ? day(v) : span < 6 * 6e4 ? clock(v) : clock(v, false) === '00:00' ? day(v) : clock(v, false)) }, axisPointer: { show: true, label: { show: false } } },
     // null clears what an earlier draw set; leaving it out would keep it.
-    yAxis: { type: 'value', min: null, max: null, interval: null, scale: false, ...bounds(), splitNumber: props.height < 130 ? 2 : 4, splitLine: { lineStyle: { color: '#1f2a37' } }, axisLabel: { color: '#8a99ac', fontSize: 10.5 * k, fontFamily: 'IBM Plex Mono', formatter: (v: number) => String(Number(v.toFixed(props.quantity === 'capacity' ? 3 : 2))) } },
-    tooltip: { trigger: 'axis', confine: true, transitionDuration: 0, backgroundColor: '#1e2936', borderColor: '#3a485a', borderWidth: 1, padding: [6, 9], textStyle: { color: '#e6edf5', fontSize: 12 * k, fontFamily: 'IBM Plex Sans' }, axisPointer: { type: 'line', lineStyle: { color: '#8a99ac', type: 'solid', width: 1 } },
+    yAxis: { type: 'value', min: null, max: null, interval: null, scale: false, ...bounds(), splitNumber: props.height < 130 ? 2 : 4, splitLine: { lineStyle: { color: '#1c293d' } }, axisLabel: { color: '#8c9db4', fontSize: 10.5 * k, fontFamily: 'IBM Plex Mono', formatter: (v: number) => String(Number(v.toFixed(props.quantity === 'capacity' ? 3 : 2))) } },
+    tooltip: { trigger: 'axis', confine: true, transitionDuration: 0, backgroundColor: '#1c2b41', borderColor: '#3a5170', borderWidth: 1, padding: [6, 9], textStyle: { color: '#f9fcff', fontSize: 12 * k, fontFamily: 'Inter' }, axisPointer: { type: 'line', lineStyle: { color: '#8c9db4', type: 'solid', width: 1 } },
       formatter: (ps: { seriesName: string; dataIndex: number }[]) => {
         const p = ps.find((x) => props.traces.some((t) => t.id === x.seriesName)), res = data.value; if (!p || !res) return ''
         const j = p.dataIndex, step = (res.times[1] ?? 0) - (res.times[0] ?? 0)
         const rows = props.traces.map((t, i) => { const s = res.series[t.id]; const a = s?.avg[j], lo = s?.min[j], hi = s?.max[j]
-          return `<div style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:2px;background:${color(t, i)}"></i>${esc(t.label)}<b style="margin-left:auto;padding-left:14px;font:500 1em 'IBM Plex Mono'">${a == null ? 'No data' : `${show(a)} ${unit.value}`}</b>${a != null && show(lo) !== show(hi) ? `<span style="color:#a5b3c5;font-family:'IBM Plex Mono'">${show(lo)} to ${show(hi)}</span>` : ''}</div>` })
-        const ev = marks.value.filter((e) => Math.abs(e.at - (res.times[j] ?? 0)) <= Math.max(step, span / 120)).map((e) => `<div style="color:#a5b3c5;max-width:280px;white-space:normal">◆ ${esc(e.text)}</div>`)
-        return `<div style="color:#a5b3c5;font-family:'IBM Plex Mono'">${stampS(res.times[j] ?? 0)}</div>${rows.join('')}${ev.join('')}`
+          return `<div style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:2px;background:${color(t, i)}"></i>${esc(t.label)}<b style="margin-left:auto;padding-left:14px;font:500 1em 'IBM Plex Mono'">${a == null ? 'No data' : `${show(a)} ${unit.value}`}</b>${a != null && show(lo) !== show(hi) ? `<span style="color:#abbbd0;font-family:'IBM Plex Mono'">${show(lo)} to ${show(hi)}</span>` : ''}</div>` })
+        const ev = marks.value.filter((e) => Math.abs(e.at - (res.times[j] ?? 0)) <= Math.max(step, span / 120)).map((e) => `<div style="color:#abbbd0;max-width:280px;white-space:normal">◆ ${esc(e.text)}</div>`)
+        return `<div style="color:#abbbd0;font-family:'IBM Plex Mono'">${stampS(res.times[j] ?? 0)}</div>${rows.join('')}${ev.join('')}`
       } },
     series,
   }
@@ -141,10 +141,10 @@ async function csv() {
 async function png() {
   if (!chart || !el.value) return
   // Compose title and legend around the plot, so the image stands alone.
-  const img = new Image(); img.src = chart.getDataURL({ pixelRatio: 2, backgroundColor: '#121922' }); await img.decode()
+  const img = new Image(); img.src = chart.getDataURL({ pixelRatio: 2, backgroundColor: '#101927' }); await img.decode()
   const c = document.createElement('canvas'), pad = 24, line = 34; c.width = img.width + pad * 2; c.height = img.height + pad * 2 + 44 + props.traces.length * line
-  const g = c.getContext('2d')!; g.fillStyle = '#121922'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#e6edf5'; g.font = '600 26px "IBM Plex Sans"'; g.fillText(`${props.title}${unit.value ? ` (${unit.value})` : ''}, ${stamp(shown.from)} to ${stamp(shown.to)}`, pad, pad + 22); g.drawImage(img, pad, pad + 40)
-  g.font = '400 22px "IBM Plex Sans"'; stat.value.forEach((s, i) => { const y = pad + 40 + img.height + 28 + i * line; g.fillStyle = s.c; g.fillRect(pad, y - 9, 24, 4); g.fillStyle = '#a5b3c5'; g.fillText(`${s.t.label}   min ${show(s.lo)}   avg ${show(s.avg)}   max ${show(s.hi)}`, pad + 34, y) })
+  const g = c.getContext('2d')!; g.fillStyle = '#101927'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#f9fcff'; g.font = '600 26px "Inter"'; g.fillText(`${props.title}${unit.value ? ` (${unit.value})` : ''}, ${stamp(shown.from)} to ${stamp(shown.to)}`, pad, pad + 22); g.drawImage(img, pad, pad + 40)
+  g.font = '400 22px "Inter"'; stat.value.forEach((s, i) => { const y = pad + 40 + img.height + 28 + i * line; g.fillStyle = s.c; g.fillRect(pad, y - 9, 24, 4); g.fillStyle = '#abbbd0'; g.fillText(`${s.t.label}   min ${show(s.lo)}   avg ${show(s.avg)}   max ${show(s.hi)}`, pad + 34, y) })
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'))
   if (blob && (await saveFile(`sentinel-${slug()}.png`, blob))) say('Image exported')
 }

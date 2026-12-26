@@ -44,8 +44,8 @@ onBeforeUnmount(() => hide(false))
   </Teleport>
 </template>
 <style scoped lang="scss">
-.menu { position: fixed; z-index: 90; min-width: 180px; max-height: calc(100vh - 16px); overflow: auto; padding: 4px; border: 1px solid #3a485a; border-radius: var(--r-l); background: var(--surface-3);
-  button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 4px 8px; border-radius: var(--r-s); &:hover, &:focus-visible { background: #2b3949; } }
+.menu { position: fixed; z-index: 90; min-width: 180px; max-height: calc(100vh - 16px); overflow: auto; padding: 4px; border: 1px solid #3a5170; border-radius: var(--r-l); background: var(--surface-3);
+  button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 4px 8px; border-radius: var(--r-s); &:hover, &:focus-visible { background: #26395a; } }
   .ic { width: 14px; height: 14px; color: var(--text-2); flex: none; } .danger { color: var(--crit); .ic { color: inherit; } } .hint { margin-left: auto; padding-left: 16px; font-size: var(--fs-s); }
-  hr { border: 0; border-top: 1px solid #3a485a; margin: 4px 0; } }
+  hr { border: 0; border-top: 1px solid #3a5170; margin: 4px 0; } }
 </style>

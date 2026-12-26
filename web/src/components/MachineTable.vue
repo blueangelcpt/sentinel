@@ -22,14 +22,14 @@ const gk = (m: Machine, k: string) => { const g = activeGpu(m); return g ? `${g.
 const RANK = { critical: 0, warning: 1, healthy: 2, unknown: 3 }
 const columns = computed<Column<Machine>[]>(() => [
   { key: 'status', label: 'Status', width: 104, slim: 84, sort: (m) => RANK[m.health] },
-  { key: 'machine', label: 'Machine', width: 172, slim: 172, sort: (m) => m.name, fixed: true },
+  { key: 'machine', label: 'Machine', width: 172, slim: 155, sort: (m) => m.name, fixed: true },
   { key: 'os', label: 'OS', width: 44, slim: 38, sort: (m) => m.osVersion },
   { key: 'cpu', label: 'CPU', width: 166, slim: 90, num: true, sort: (m) => val(m, 'cpu.util') },
   { key: 'cput', label: 'CPU temp', width: 80, slim: 78, num: true, sort: (m) => val(m, 'cpu.temp') },
   { key: 'gpu', label: 'GPU', width: 166, slim: 90, num: true, sort: (m) => val(m, gk(m, 'util')) },
   { key: 'gput', label: 'GPU temp', width: 80, slim: 78, num: true, sort: (m) => val(m, gk(m, 'temp')) },
   { key: 'board', label: 'Board', width: 80, slim: 78, num: true, sort: (m) => val(m, 'board.temp') },
-  { key: 'ram', label: 'Memory', width: 118, slim: 78, num: true, sort: (m) => val(m, 'mem.pct') },
+  { key: 'ram', label: 'Memory', width: 118, slim: 90, num: true, sort: (m) => val(m, 'mem.pct') },
   { key: 'storage', label: 'Storage', width: 158, slim: 88, num: true, sort: (m) => storageTotals(m).pct },
   { key: 'disk', label: 'Hottest disk', width: 124, slim: 78, num: true, sort: (m) => hottestDisk(m)?.sensor.value ?? null },
   { key: 'down', label: 'Down', width: 84, slim: 80, num: true, sort: (m) => val(m, 'net.down') },

@@ -57,7 +57,7 @@ const no = computed(() => { const n = props.disk?.bay ?? props.slotNo; return n 
 a.bay:hover { border-color: var(--line-strong); }
 .no { color: var(--text-2); font-size: var(--fs-s); }
 .bay { color: var(--text); }
-.bay.warning { border-color: #9a7a24; background: #1b1a15; } .bay.critical { border-color: var(--crit); background: #2a171b; }
+.bay.warning { border-color: #9a7a24; background: #17191f; } .bay.critical { border-color: var(--crit); background: #2a1524; }
 .bay.empty { border-style: dashed; background: transparent; }
 .t { display: inline-flex; align-items: center; gap: 3px; i { font-style: normal; font-size: .82em; color: var(--text-3); } }
 .t.warning, .t.critical { font-weight: 600; background: none; i { color: inherit; } } .t.warning { color: var(--warn); } .t.critical { color: var(--crit); }

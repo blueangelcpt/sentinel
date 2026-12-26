@@ -109,6 +109,7 @@ th, td { padding: 0 8px; height: 32px; text-align: left; border-bottom: 1px soli
 thead th { position: sticky; top: 0; z-index: 3; height: 30px; background: var(--surface-2); color: var(--text-2); font-size: var(--fs-s); overflow: visible; button { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; height: 26px; &:hover { color: var(--text); } } &[aria-sort='ascending'], &[aria-sort='descending'] { color: var(--text); font-weight: 500; } }
 .num { text-align: right; button { flex-direction: row-reverse; } :deep(.mv), :deep(.tv) { vertical-align: middle; } }
 .grip { position: absolute; z-index: 2; top: 4px; bottom: 4px; right: -4px; width: 8px; cursor: col-resize; touch-action: none; &::after { content: ''; position: absolute; inset: 0 3px; border-left: 1px solid var(--line); } &:hover::after, &:focus-visible::after { border-color: var(--accent); } }
+th:last-child .grip { right: 0; }
 .target { box-shadow: inset 2px 0 var(--accent); }
 tbody tr:hover > td { background: var(--surface-2); } tbody:last-child tr:last-child td { border-bottom: 0; }
 .grp th { height: 28px; background: var(--nav); color: var(--text-2); font-weight: 500; }

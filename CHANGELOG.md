@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - README, changelog, license and automated checks on Linux and Windows.
 - A brief for finishing the Windows agent, and a script that builds only that agent.
+- Browser tab, touch and app icons, and a web app manifest.
+
+### Changed
+
+- New look for the console: the Prismatic Fold logo, a midnight colour scheme and the Inter typeface. See `web/docs/brand-guide.md`.
 
 ## 0.4.1 - 2026-12-26
 

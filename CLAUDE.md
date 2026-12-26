@@ -19,6 +19,7 @@ Self-hosted hardware monitoring for a home LAN. Go server and agents, Vue 3 web 
 
 Phase 1 works on phantom with real readings. See `docs/STATUS.md` for what is built, what was verified and on which hardware, and what is next. The Windows agent has run only its self-check, on a virtual machine in CI, never on a real PC.
 
+- Branding is the Prismatic Fold. Follow `web/docs/brand-guide.md`; artwork is in `web/src/assets/brand` and `web/public`.
 - `cmd/`, `internal/`: Go server and agents. `internal/model` and `web/src/telemetry/schema.ts` mirror each other; change both together.
 - `web/`: the console. The build copies it into the server binary.
 - Working on a Windows PC? Follow `docs/handoff/WINDOWS-AGENT.md`; `packaging/build-agent.ps1` builds only the agent.

@@ -41,8 +41,8 @@ defineExpose({ open })
 </template>
 <style scoped lang="scss">
 .trig { color: var(--text-2); background: var(--surface); kbd { padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 3px; font-size: var(--fs-xs); margin-left: 24px; } }
-.pal { width: min(560px, calc(100vw - 24px)); margin: 12vh auto auto; padding: 0; border: 1px solid #3a485a; border-radius: var(--r-l); background: var(--surface-2); color: inherit; &::backdrop { background: rgb(5 8 12 / 65%); } }
+.pal { width: min(560px, calc(100vw - 24px)); margin: 12vh auto auto; padding: 0; border: 1px solid #3a5170; border-radius: var(--r-l); background: var(--surface-2); color: inherit; &::backdrop { background: rgb(1 4 14 / 72%); } }
 .in { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px; border-bottom: 1px solid var(--line); color: var(--text-3); input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; color: var(--text); font-size: 16px; &::placeholder { color: var(--text-3); } } }
-ul { max-height: 50vh; overflow: auto; padding: 4px; } li { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 4px 10px; border-radius: var(--r-s); cursor: pointer; white-space: nowrap; .ic { color: var(--text-3); } } .at { background: #2b3949; } .none { white-space: normal; cursor: default; }
+ul { max-height: 50vh; overflow: auto; padding: 4px; } li { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 4px 10px; border-radius: var(--r-s); cursor: pointer; white-space: nowrap; .ic { color: var(--text-3); } } .at { background: #26395a; } .none { white-space: normal; cursor: default; }
 @media (max-width: 1100px) { .w { display: none; } }
 </style>

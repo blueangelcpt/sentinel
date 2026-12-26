@@ -8,37 +8,51 @@
 4. **Three questions, three signals.** Can we reach it (connectivity), is it within limits (health), can this be measured (availability).
 5. **Never colour alone.** Warning is a triangle, critical an octagon, offline a cross, stale a half disc, sleeping a moon, maintenance a diamond.
 
+## Brand
+
+The Prismatic Fold, supplied artwork in `src/assets/brand/`. The owner's guide is `docs/brand-guide.md`; it wins over this file.
+
+| Where | Artwork |
+| --- | --- |
+| Navigation, expanded | Horizontal, 168px wide |
+| Navigation, collapsed | Fold, 30px |
+| Full-screen monitor | Flat mark, 24px |
+| First run | Horizontal, 300px, with the tagline |
+| Loading | Fold, 72px |
+| Browser tab, touch and app icons | `public/` |
+
+`BrandMark` picks the flat drawing at 24px and below. The glass stays in the logo: interface surfaces are flat.
+
 ## Colour
 
 Source: `src/styles/tokens.scss`. Ratios are against `--surface` / `--surface-3`, the lightest background text sits on.
 
 | Token | Value | Use | Contrast |
 | --- | --- | --- | --- |
-| `--bg` | `#0b0f14` | App background | |
-| `--nav` | `#0e131a` | Navigation, summary strip | |
-| `--surface` | `#121922` | Panels, cards | |
-| `--surface-2` | `#18212d` | Table headers, hover | |
-| `--surface-3` | `#1e2936` | Menus, selected items | |
-| `--line` | `#273241` | Hairlines | decorative |
-| `--line-strong` | `#66778c` | Field outlines | 3:1 or better |
-| `--text` | `#e6edf5` | Values, names | above 12 |
-| `--text-2` | `#a5b3c5` | Labels | above 6 |
-| `--text-3` | `#8a99ac` | Units, notes | 6.09 / 5.07 |
-| `--accent` | `#60a5fa` | Selection, links, traces | 6.95 / 5.79 |
-| `--ok` | `#34d399` | Small marks only | 9.20 |
-| `--warn` | `#fbbf24` | Warning | 10.59 |
-| `--crit` | `#f87171` | Critical text and marks | 6.39 |
-| `--crit-solid` | `#b4232a` | Critical temperature fill, white text | above 6 |
-| `--off` | `#8f9caf` | Unreachable machines | above 5 |
-| `--maint` | `#c4a7ff` | Maintenance | 8.69 |
+| `--bg`, `--nav` | `#02081b` midnight | App background, navigation, behind the logo | |
+| `--surface` | `#101927` | Panels, cards | |
+| `--surface-2` | `#16233a` | Table headers, hover | |
+| `--surface-3` | `#1c2b41` | Menus, selected items | |
+| `--line` | `#24344c` | Hairlines | decorative |
+| `--line-strong` | `#68809c` | Field outlines | 4.33 / 3.50 |
+| `--text` | `#f9fcff` frost | Values, names | 17.13 / 13.86 |
+| `--text-2` | `#abbbd0` muted | Labels | 9.03 / 7.31 |
+| `--text-3` | `#8c9db4` | Units, notes | 6.38 / 5.16 |
+| `--accent` | `#19affa` sky | Selection, links, traces | 7.19 / 5.81 |
+| `--focus` | `#a6e8ff` ice | Keyboard focus | above 10 |
+| `--action` | `#124fff` cobalt | Primary buttons, white text | 5.85 |
+| `--ok` | `#34d399` | Small marks only | 9.18 / 7.42 |
+| `--warn` | `#fbbf24` | Warning | 10.57 / 8.55 |
+| `--crit` | `#f87171` | Critical text and marks | 6.38 / 5.16 |
+| `--crit-solid` | `#b4232a` | Critical temperature fill, white text | 6.53 |
+| `--off` | `#9eadc3` | Unreachable machines | 7.74 / 6.27 |
+| `--maint` | `#c4a7ff` | Maintenance | 8.67 / 7.01 |
 
-Changed from the brief: muted text was `#78889c`, which gave 4.07:1 on the elevated surface, below AA.
-
-Chart series use `--s1` to `--s6` in fixed order and never status colours by meaning. Neighbouring pairs were checked for colour-vision deficiency on `--surface`. Six series is the limit per chart.
+Chart series use `--s1` to `--s6` in fixed order. Neighbouring pairs were checked for colour-vision deficiency on `--surface`. Six series is the limit per chart.
 
 ## Type
 
-IBM Plex Sans for words, IBM Plex Mono for measurements, both bundled. Weights 400, 500 and 600.
+Inter for words, IBM Plex Mono for measurements, both bundled. Weights 400, 500 and 600.
 
 | Token | Size | Use |
 | --- | --- | --- |

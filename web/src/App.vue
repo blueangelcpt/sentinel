@@ -17,7 +17,7 @@ watchEffect(() => {
 watchEffect(() => { if (fleet.status === 'ready' && !fleet.machines.length && ['overview', 'machines', 'monitor'].includes(String(route.name))) void router.replace({ name: 'welcome' }) })
 </script>
 <template>
-  <div v-if="fleet.status === 'loading'" class="boot" role="status"><BrandMark :size="28" /><span class="sub">Connecting to the Sentinel server</span></div>
+  <div v-if="fleet.status === 'loading'" class="boot" role="status"><BrandMark :size="72" /><span class="sub">Connecting to the Sentinel server</span></div>
   <div v-else-if="fleet.status === 'failed'" class="boot">
     <EmptyState :icon="RefreshCw" title="The Sentinel server did not answer" :text="`${fleet.failure}. Check that the service is running, then try again.`"><button class="btn primary" type="button" @click="fleet.reload()">Try again</button></EmptyState>
   </div>
@@ -28,5 +28,5 @@ watchEffect(() => { if (fleet.status === 'ready' && !fleet.machines.length && ['
 </template>
 <style lang="scss">
 .boot { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; }
-.toast { position: fixed; z-index: 95; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 8px 14px; border: 1px solid #3a485a; border-radius: var(--r-m); background: var(--surface-3); overflow-wrap: anywhere; }
+.toast { position: fixed; z-index: 95; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 8px 14px; border: 1px solid #3a5170; border-radius: var(--r-m); background: var(--surface-3); overflow-wrap: anywhere; }
 </style>
