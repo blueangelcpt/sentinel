@@ -32,11 +32,11 @@ func readNum(p string) (float64, error) {
 }
 
 func platform(ctx context.Context, r *Registry) []task {
-	l := &linux{r: r, busy: newBusy(), net: newRates(), disk: newRates(), power: newRates(), gpuPower: newRates(), gpuHave: map[string]map[string]bool{}, fansSeen: map[string]bool{}, smartFile: smartPath, health: newDiskHealth()}
+	l := &linux{r: r, busy: newBusy(), net: newRates(), disk: newRates(), power: newRates(), gpuPower: newRates(), gpuHave: map[string]map[string]bool{}, fansSeen: map[string]bool{}, smartFile: smartPath, gpuFile: gpuPath, health: newDiskHealth()}
 	l.inventory()
 	return []task{
 		{"cpu", 0, l.cpu}, {"memory", 0, l.memory}, {"network", 0, l.network}, {"diskio", 0, l.diskio},
-		{"power", 0, l.rapl}, {"sensors", 5 * time.Second, l.hwmon}, {"graphics", 5 * time.Second, l.intelGPUs}, {"storage", time.Minute, l.storageScan},
+		{"power", 0, l.rapl}, {"sensors", 5 * time.Second, l.hwmon}, {"graphics", gpuEvery, l.intelGPUs}, {"storage", time.Minute, l.storageScan},
 		{"nvidia", 30 * time.Second, l.nvidia},
 	}
 }
@@ -46,6 +46,7 @@ type linux struct {
 	gpuPower     *rates
 	gpuHave      map[string]map[string]bool
 	smartFile    string
+	gpuFile      string
 	r            *Registry
 	cores        []model.Core
 	threadCore   map[int]int // logical CPU -> index in cores
@@ -771,7 +772,7 @@ func (l *linux) nvidia(ctx context.Context, _ time.Duration) error {
 			for k := range vals {
 				have[k] = true
 			}
-			defineGPU(l.r, g, "nvidia-smi", have, "The NVIDIA driver does not report this for the "+g.Short)
+			defineGPU(l.r, g, "nvidia-smi", have, "The NVIDIA driver does not report this for the "+g.Short, nil)
 			l.r.Update(func(i *model.Inventory) {
 				for n := range i.GPUs {
 					if i.GPUs[n].ID == g.ID {

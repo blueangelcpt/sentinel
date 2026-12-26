@@ -30,12 +30,15 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 | SMART: sleeping, failing or unsupported disks | yes | sample output | no |
 | SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe on the same virtual machine. BLUE, without administrator rights: NVMe (Crucial P310) and two SATA hard disks (ST3000VX000, ST2000DM008); values not compared with another tool |
 | Intel graphics on Linux: Arc through xe (temperatures, fan, power, clock), integrated (listed, no sensor) | yes | names | aquaron (Arc Pro B60), nastergal (HD 4600) |
+| Load of Intel graphics on Linux | yes | layouts | aquaron (compute, under a language model), nastergal (idle desktop only). Video engines under load: no |
+| Memory use of Intel Arc on Linux | yes | layouts | aquaron: rose and fell with a language model, in line with its own figure |
 | Board temperature and fans through nct6775 | yes | no | phantom (NCT6779), nastergal (NCT6791), aquaron (NCT6795) |
 | Linux install script | n/a | syntax only | phantom (systemd 255), aquaron (259), nastergal (261) |
 | macOS | reports in, no readings | no | no |
 
 ## Known gaps
 
+- Some older NVIDIA cards, such as the GT 730, do not report load. Their driver answers "N/A".
 - Drives the desktop mounts under `/run/media/<user>` or `/media/<user>` are private to that user, so the agent cannot read their space. Seen on aquaron. Mounting them elsewhere through `/etc/fstab` avoids it.
 
 - Windows: "memory cached" read about 1.4 GB on BLUE where the standby and modified lists together were 1.7 GB. Not explained yet.
@@ -43,9 +46,8 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 ## Not built yet
 
 - Windows: temperature and power of AMD processors, and board chips other than the NCT6687D and the NCT6779 to NCT6798. The helper names the chip it found.
-- Windows AMD and Intel graphics readings (adapters are listed).
 - Memory modules and CPU power on Linux need root, which the agent does not have.
-- AMD graphics on Linux. Load and video memory of Intel cards.
+- AMD graphics on Linux.
 - Network scan and the screen for it.
 - Finding a server whose address changed.
 - Notifications. The server refuses to switch them on.

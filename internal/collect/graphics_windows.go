@@ -209,7 +209,7 @@ func (g *graphics) read(_ context.Context, ttl time.Duration) error {
 			if c.gpu.Kind == "integrated" {
 				why += ". These graphics are part of the processor: see the CPU temperature and memory"
 			}
-			defineGPU(g.r, c.gpu, "Windows graphics statistics", c.have, why)
+			defineGPU(g.r, c.gpu, "Windows graphics statistics", c.have, why, nil)
 		}
 		for k, v := range vals {
 			g.r.Set(c.gpu.ID+"."+k, v, ttl)

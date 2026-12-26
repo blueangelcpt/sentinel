@@ -36,6 +36,7 @@ Phase 1 works on phantom with real readings. See `docs/STATUS.md` for what is bu
 
 - Microsoft Defender flags the WinRing0 driver that older LibreHardwareMonitor builds use (CVE-2020-14979). Do not ship it or ask for a Defender exclusion. A PawnIO-based LibreHardwareMonitor exists; check its current release, licence and driver requirements before choosing it.
 - Intel Arc Pro B60 on Linux: the xe driver's kernel documentation lists package temperature as `temp2_input` and VRAM temperature as `temp3_input` from kernel 6.15, and fan speed from 6.14. Find the hwmon directory through the PCI device, since hwmon numbers change between boots.
+- Intel load counters: an open `xe` performance counter holds the card out of C6 (about 5 W on the B60; 33.4 W idle with 0.4.1, 33 W without the helper). Check idle power after any change to the graphics helper.
 - smartmontools is GPL. Prefer detecting an installed copy over bundling it, or meet its source terms.
 
 ## Rules

@@ -318,12 +318,16 @@ var gpuMetrics = []gpuMetric{
 }
 
 // defineGPU declares every graphics sensor the console shows; those not in ok
-// are marked unsupported with a reason instead of being left out.
-func defineGPU(r *Registry, g model.GPU, source string, ok map[string]bool, why string) {
+// are marked unsupported with a reason instead of being left out. A note is a
+// better reason for one of them.
+func defineGPU(r *Registry, g model.GPU, source string, ok map[string]bool, why string, notes map[string]string) {
 	for _, m := range gpuMetrics {
 		s := model.Sensor{Key: g.ID + "." + m.key, Label: g.Short + " " + m.label, Component: "graphics", Quantity: m.quantity, Source: source, LimitClass: m.class}
 		if !ok[m.key] {
 			s.Availability, s.Detail = "unsupported", why
+			if n := notes[m.key]; n != "" {
+				s.Detail = n
+			}
 		}
 		r.Define(s)
 	}

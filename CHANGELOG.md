@@ -20,6 +20,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - NVIDIA answers on Windows were sometimes lost, so the card could go missing for a moment.
 - NVIDIA memory in use on Windows no longer counts what the driver reserves for itself.
 
+## 0.4.1 - 2026-12-26
+
+### Fixed
+
+- The graphics helper no longer keeps an idle Intel Arc card awake when the desktop wakes it for a moment.
+
+## 0.4.0 - 2026-12-26
+
+### Added
+
+- Load of Intel graphics on Linux, and memory use of Intel Arc cards, read by a separate helper without root rights or network access.
+
 ## 0.3.0 - 2026-12-26
 
 ### Added

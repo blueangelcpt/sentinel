@@ -142,7 +142,7 @@ func (w *win) inventory() {
 	w.r.Define(model.Sensor{Key: "cpu.clock", Label: "CPU clock", Component: "processor", Quantity: "frequency", Source: "Windows performance counter"})
 	inv, _ := w.r.Inventory()
 	for _, g := range inv.GPUs {
-		defineGPU(w.r, g, "none", nil, "Windows has given no readings for this adapter")
+		defineGPU(w.r, g, "none", nil, "Windows has given no readings for this adapter", nil)
 	}
 }
 
@@ -855,7 +855,7 @@ func (n *nvml) read(r *Registry, ttl time.Duration) error {
 				for k := range n.values(h) {
 					have[k] = true
 				}
-				defineGPU(r, g, "NVML", have, "The NVIDIA driver does not report this for the "+g.Short)
+				defineGPU(r, g, "NVML", have, "The NVIDIA driver does not report this for the "+g.Short, nil)
 				n.devs, n.ids = append(n.devs, h), append(n.ids, g.ID)
 				break
 			}

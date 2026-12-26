@@ -1,7 +1,9 @@
 #!/bin/sh
 # Installs or updates the Sentinel agent. Run as root.
-# Two services: sentinel-agent reports to the server under its own restricted
-# user; sentinel-smart reads disk health as root, without network access.
+# sentinel-agent reports to the server under its own restricted user. Two
+# helpers without network access read what it may not: sentinel-smart (disk
+# health, as root) and sentinel-gpu (load and memory of Intel graphics, with
+# only the right to read performance counters).
 set -eu
 [ "$(id -u)" = 0 ] || { echo "Run this with sudo." >&2; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
@@ -67,9 +69,39 @@ MemoryMax=100M
 [Install]
 WantedBy=multi-user.target
 UNIT
+cat > /etc/systemd/system/sentinel-gpu.service <<UNIT
+[Unit]
+Description=Sentinel graphics helper (load and memory of Intel graphics)
+
+[Service]
+ExecStart=/usr/local/lib/sentinel/sentinel-agent gpu
+RuntimeDirectory=sentinel-gpu
+DynamicUser=yes
+$(getent group render >/dev/null && echo SupplementaryGroups=render)
+AmbientCapabilities=CAP_PERFMON
+CapabilityBoundingSet=CAP_PERFMON
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+DevicePolicy=closed
+DeviceAllow=char-drm r
+MemoryMax=100M
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 systemctl daemon-reload
 systemctl enable sentinel-smart.service
 systemctl restart sentinel-smart.service
+systemctl enable sentinel-gpu.service
+systemctl restart sentinel-gpu.service
 systemctl enable sentinel-agent.service
 systemctl restart sentinel-agent.service
 [ -x /usr/sbin/smartctl ] || echo "For disk health and temperatures, install the smartmontools package."
