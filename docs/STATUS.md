@@ -22,7 +22,7 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 | Windows sensor helper through PawnIO 2.2: Intel CPU and core temperatures, package power; NCT6687D board temperature and fans | yes | simulated chip and registers, refused writes | BLUE, with Memory Integrity on and FanControl running. Values not yet compared with another tool |
 | Windows sensor helper: Nuvoton NCT6779 to NCT6798 | yes | simulated chip, refused writes | **no** |
 | Windows: graphics statistics (Intel, AMD, Intel Arc) | yes | engine arithmetic | BLUE's NVIDIA card only: same clocks, temperature and load as NVIDIA's tool and Windows. **No** Intel or AMD graphics yet |
-| Windows: idle hard disks can go to sleep | yes | yes | BLUE: the fault was confirmed with the agent stopped. The fix has **not** been watched for a full sleep yet. Starting the agent wakes sleeping disks once |
+| Windows: idle hard disks can go to sleep | yes | yes | BLUE: with the agent running, an unused disk slept 22 minutes after its last use, as with the agent stopped, and stayed asleep for over 3 minutes until a program used it. Starting the agent wakes sleeping disks once |
 | `install.ps1`: PawnIO | yes | no | Download, checksum and version check on BLUE. The driver installation itself: **no** |
 | Windows agent: install script, update that keeps the identity, services, joining the server | yes | no | BLUE |
 | Windows agent: uninstall, restart, sleep; battery | yes | no | **no** |
