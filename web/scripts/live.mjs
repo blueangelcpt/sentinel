@@ -63,6 +63,14 @@ try {
   }
   check('every screen opens without errors', !errors.length, errors.slice(0, 2).join(' | '))
 
+  // A tab from before an update asks for page files that are gone.
+  await page.goto(DASH + '/'); await page.getByText('Live', { exact: true }).waitFor()
+  let gone = 1
+  await page.route('**/assets/EventsView-*.js', (r) => (gone-- > 0 ? r.fulfill({ status: 404, body: '' }) : r.continue()))
+  await page.locator('nav').getByRole('link', { name: 'Events' }).click()
+  check('a tab from before an update still opens pages', await until(() => page.evaluate(() => location.pathname === '/events' && !!document.querySelector('main')?.innerText.includes('Connectivity')), 8000))
+  await page.unroute('**/assets/EventsView-*.js')
+
   await page.goto(DASH + '/'); await page.getByText('Live', { exact: true }).waitFor()
   await stop(srv)
   check('losing the server freezes the console', await until(() => page.getByText('Lost connection to the Sentinel server.').isVisible()))

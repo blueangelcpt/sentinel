@@ -24,3 +24,19 @@ export const router = createRouter({
   routes,
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
 })
+
+/**
+ * Pages are fetched when first opened. After a server update, a tab that was
+ * already open asks for files that are gone, so the page is loaded afresh. At
+ * most once in ten seconds, so a file that is really missing cannot cause a loop.
+ */
+let outdated = false
+addEventListener('vite:preloadError', () => (outdated = true))
+router.onError((_error, to) => {
+  if (!outdated) return
+  outdated = false
+  const last = Number(sessionStorage.getItem('sentinel.refreshed'))
+  if (Date.now() - last < 10_000) return
+  sessionStorage.setItem('sentinel.refreshed', String(Date.now()))
+  location.assign(router.resolve(to.fullPath).href)
+})
