@@ -1,8 +1,11 @@
-# Removes the Sentinel agent. Run as administrator.
+# Removes the Sentinel agent and its sensor helper. Run as administrator.
+# The PawnIO driver stays: other programs may use it.
 $ErrorActionPreference = 'Stop'
-if (Get-Service SentinelAgent -ErrorAction SilentlyContinue) {
-	Stop-Service SentinelAgent -Force
-	& sc.exe delete SentinelAgent | Out-Null
+foreach ($s in 'SentinelAgent', 'SentinelSensors') {
+	if (Get-Service $s -ErrorAction SilentlyContinue) {
+		Stop-Service $s -Force
+		& sc.exe delete $s | Out-Null
+	}
 }
 Start-Sleep 2
 foreach ($d in (Join-Path $env:ProgramFiles 'Sentinel Agent'), (Join-Path $env:ProgramData 'Sentinel Agent')) {

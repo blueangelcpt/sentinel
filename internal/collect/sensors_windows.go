@@ -28,7 +28,7 @@ const (
 	pipeAccess = "O:SYG:SYD:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GR;;;LS)"
 
 	noDriver = "Needs the PawnIO driver from pawnio.eu, which is not installed"
-	noHelper = "Needs the Sentinel sensor helper, which is not running"
+	noHelper = "Needs the Sentinel sensor helper, which is not running. It is installed with the agent if the PawnIO driver (pawnio.eu) is there"
 )
 
 type pawnio struct{ h windows.Handle }
