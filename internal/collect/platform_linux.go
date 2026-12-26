@@ -103,11 +103,11 @@ func (l *linux) inventory() {
 		}
 	}
 	dmi := smbios{}
-	if b, err := os.ReadFile("/sys/firmware/dmi/tables/DMI"); err == nil {
+	if b, err := firmwareTable("/sys/firmware/dmi/tables/DMI"); err == nil {
 		dmi = parseSMBIOS(b)
 		l.r.Capability(model.Capability{Name: "Memory modules", State: "ok", Detail: "Read from the firmware table"})
 	} else if errors.Is(err, os.ErrPermission) {
-		l.r.Capability(model.Capability{Name: "Memory modules", State: "no-permission", Detail: "The firmware table is readable by root only"})
+		l.r.Capability(model.Capability{Name: "Memory modules", State: "no-permission", Detail: "Only root may read the firmware table. Installing the current agent package lets this service have a copy"})
 	}
 	board := strings.TrimSpace(read("/sys/class/dmi/id/board_vendor") + " " + read("/sys/class/dmi/id/board_name"))
 	if board == "" {
@@ -824,4 +824,16 @@ func parseNvidia(line string) (model.GPU, map[string]float64, bool) {
 		}
 	}
 	return g, vals, true
+}
+
+// firmwareTable reads the table that lists the memory modules. Only root may
+// open it, so systemd hands the service a private copy when it starts (see
+// LoadCredential in install.sh). Started another way, it tries the table itself.
+func firmwareTable(path string) ([]byte, error) {
+	if dir := os.Getenv("CREDENTIALS_DIRECTORY"); dir != "" {
+		if b, err := os.ReadFile(filepath.Join(dir, "dmi")); err == nil {
+			return b, nil
+		}
+	}
+	return os.ReadFile(path)
 }

@@ -16,15 +16,18 @@ elif [ ! -e /etc/sentinel/sentinel-agent.json ]; then
 	echo "sentinel-agent.json is missing from this package." >&2
 	exit 1
 fi
-cat > /etc/systemd/system/sentinel-agent.service <<'UNIT'
+# The firmware's list of memory modules is for root only, and some computers have none.
+dmi=/sys/firmware/dmi/tables/DMI
+cat > /etc/systemd/system/sentinel-agent.service <<UNIT
 [Unit]
 Description=Sentinel agent (read-only hardware monitoring)
 Wants=network-online.target
 After=network-online.target
 
 [Service]
-ExecStart=/usr/local/lib/sentinel/sentinel-agent run -dir /var/lib/sentinel-agent -config ${CREDENTIALS_DIRECTORY}/config
+ExecStart=/usr/local/lib/sentinel/sentinel-agent run -dir /var/lib/sentinel-agent -config \${CREDENTIALS_DIRECTORY}/config
 LoadCredential=config:/etc/sentinel/sentinel-agent.json
+$([ ! -e "$dmi" ] || echo "LoadCredential=dmi:$dmi")
 DynamicUser=yes
 StateDirectory=sentinel-agent
 StateDirectoryMode=0700

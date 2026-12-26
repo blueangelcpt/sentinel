@@ -29,6 +29,7 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 | SMART and disk temperatures on Linux, through smartctl 7.4 and 7.5 | yes | sample output | phantom, aquaron (USB and NVMe), nastergal: 13 disks; bad-sector and error counts match smartd's logs |
 | SMART: sleeping, failing or unsupported disks | yes | sample output | no |
 | SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe on the same virtual machine. BLUE, without administrator rights: NVMe (Crucial P310) and two SATA hard disks (ST3000VX000, ST2000DM008); values not compared with another tool |
+| Linux agent: memory modules, from a copy of the firmware table that systemd provides | yes | made-up table | through systemd with a made-up table only. Real table: **no** |
 | Intel graphics on Linux: Arc through xe (temperatures, fan, power, clock), integrated (listed, no sensor) | yes | names | aquaron (Arc Pro B60), nastergal (HD 4600) |
 | Load of Intel graphics on Linux | yes | layouts | aquaron (compute, under a language model), nastergal (idle desktop only). Video engines under load: no |
 | Memory use of Intel Arc on Linux | yes | layouts | aquaron: rose and fell with a language model, in line with its own figure |
@@ -46,7 +47,7 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 ## Not built yet
 
 - Windows: temperature and power of AMD processors, and board chips other than the NCT6687D and the NCT6779 to NCT6798. The helper names the chip it found.
-- Memory modules and CPU power on Linux need root, which the agent does not have.
+- CPU power on Linux needs root, which the agent does not have.
 - AMD graphics on Linux.
 - Network scan and the screen for it.
 - Finding a server whose address changed.
