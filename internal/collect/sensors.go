@@ -113,16 +113,27 @@ func watts(unit uint64, before, after uint32, dt time.Duration) (float64, bool) 
 	return w, w > 0 && w < 1000
 }
 
-// boardChip reads a Nuvoton NCT6687D, the sensor chip on many MSI boards.
+// boardChip reads a Nuvoton sensor chip: the NCT6687D of many MSI boards, or
+// one of the banked family that most other boards have.
 //
 // Reading it means telling it which register is wanted, so a few writes are
 // needed. out allows exactly those and nothing else: no setting, fan speed or
 // other register of the chip can be changed from here.
 type boardChip struct {
-	m    module
-	port uint64 // configuration port
-	base uint64 // where the sensor registers are reached
-	nap  func()
+	m      module
+	name   string
+	banked bool   // the family with banks, reached differently
+	port   uint64 // configuration port
+	base   uint64 // where the sensor registers are reached
+	index  uint64 // banked: the register chosen last
+	nap    func()
+}
+
+// bankedChips share the registers used here. The names and numbers are those of
+// the Linux driver nct6775.
+var bankedChips = map[uint64]string{
+	0xc560: "nct6779", 0xc800: "nct6791", 0xc910: "nct6792", 0xd120: "nct6793",
+	0xd350: "nct6795", 0xd420: "nct6796", 0xd450: "nct6797", 0xd428: "nct6798",
 }
 
 const (
@@ -134,6 +145,13 @@ const (
 	pageFree    = 0xff
 	monitorPart = 0x0b
 	nct6687d    = 0xd592
+
+	bankedIndex  = 5
+	bankedData   = 6
+	bankRegister = 0x4e
+	sensorBank   = 4 // holds every reading used here
+	lockRegister = 0x28
+	lockedBit    = 0x10
 )
 
 var errForbidden = errors.New("refused: the sensor helper only reads")
@@ -141,10 +159,22 @@ var errForbidden = errors.New("refused: the sensor helper only reads")
 func (c *boardChip) out(port, v uint64) error {
 	config := port == c.port && (v == configEnter || v == configExit)
 	choose := c.base != 0 && (port == c.base+pageOffset || port == c.base+indexOffset) && v <= 0xff
+	if c.banked {
+		// The data port takes one thing only: a bank number, while the bank
+		// register is chosen.
+		bank := port == c.base+bankedData && c.index == bankRegister && v <= 0x0f
+		choose = c.base != 0 && (port == c.base+bankedIndex && v <= 0xff || bank)
+	}
 	if !config && !choose {
 		return errForbidden
 	}
 	_, err := c.m.call("ioctl_pio_outb", []uint64{port, v}, 0)
+	if c.banked && port == c.base+bankedIndex {
+		c.index = v
+		if err != nil {
+			c.index = 0
+		}
+	}
 	return err
 }
 
@@ -166,14 +196,14 @@ func findChip(m module, board string, nap func()) (*boardChip, error) {
 		if err != nil {
 			return nil, err
 		}
-		if id != nct6687d {
+		if c.name == "" {
 			if id != 0 && id != 0xffff {
 				other = id
 			}
 			continue
 		}
 		for _, x := range []string{"B840", "B850", "X870", "Z890"} {
-			if strings.Contains(strings.ToUpper(board), x) {
+			if !c.banked && strings.Contains(strings.ToUpper(board), x) {
 				return nil, errors.New("This board uses a newer variant of its sensor chip, which this version cannot read yet")
 			}
 		}
@@ -195,8 +225,21 @@ func (c *boardChip) identify() (id, base uint64, err error) {
 	if err = errors.Join(e1, e2); err != nil {
 		return
 	}
-	if id = hi<<8 | lo; id != nct6687d {
+	id = hi<<8 | lo
+	if id == nct6687d {
+		c.name = "nct6687d"
+	} else if c.name, c.banked = bankedChips[id&0xfff8], true; c.name == "" {
 		return
+	}
+	if c.banked && c.name != "nct6779" {
+		// Opening the lock would be changing a setting, so it is only reported.
+		v, err := one(c.m, "ioctl_superio_inb", lockRegister)
+		if err != nil {
+			return id, 0, err
+		}
+		if v&lockedBit != 0 {
+			return id, 0, errors.New("The board's BIOS has locked its sensor chip")
+		}
 	}
 	// The module only allows ports it has found itself. This also looks at
 	// every part of the chip, so our part is chosen after it.
@@ -231,8 +274,60 @@ func (c *boardChip) byteAt(reg uint64) (uint64, error) {
 	return v & 0xff, errors.Join(err, e, c.out(c.base+pageOffset, pageFree))
 }
 
+// readBanked reads a chip of the banked family. The BIOS may use the chip too,
+// and does not share the lock other programs do. So the bank is chosen once,
+// checked again at the end, and put back; if it changed, nothing is believed.
+func (c *boardChip) readBanked(r *sensorReport) (err error) {
+	at := func(reg uint64) uint64 {
+		if err != nil {
+			return 0
+		}
+		var v uint64
+		if err = c.out(c.base+bankedIndex, reg); err == nil {
+			v, err = one(c.m, "ioctl_pio_inb", c.base+bankedData)
+		}
+		return v & 0xff
+	}
+	bank := func(v uint64) {
+		if err == nil {
+			if err = c.out(c.base+bankedIndex, bankRegister); err == nil {
+				err = c.out(c.base+bankedData, v)
+			}
+		}
+	}
+	before := at(bankRegister) & 0x0f
+	if before != sensorBank {
+		bank(sensorBank)
+	}
+	temp := at(0x90) // SYSTIN, which boards use for the motherboard
+	fans := map[int]float64{}
+	for i, reg := range []uint64{0xc0, 0xc2, 0xc4, 0xc6, 0xc8, 0xca, 0xce} {
+		if rpm := float64(at(reg)<<8 | at(reg+1)); rpm < 20000 {
+			fans[i+1] = rpm
+		}
+	}
+	after := at(bankRegister) & 0x0f
+	if err == nil && after != sensorBank {
+		return errors.New("The board's sensor chip is in use by another program")
+	}
+	if before != sensorBank {
+		bank(before)
+	}
+	if err != nil {
+		return err
+	}
+	if t := float64(int8(temp)); plausible(t) {
+		r.Board = &t
+	}
+	r.Fans = fans
+	return nil
+}
+
 func (c *boardChip) read(r *sensorReport) error {
-	r.Chip = "nct6687d"
+	r.Chip = c.name
+	if c.banked {
+		return c.readBanked(r)
+	}
 	const system, fans = 0x102, 0x140
 	hi, err := c.byteAt(system)
 	if err != nil {
@@ -262,13 +357,11 @@ func (c *boardChip) read(r *sensorReport) error {
 	return nil
 }
 
-// fanLabel names the headers that are the same on every board with this chip.
-func fanLabel(n int) string {
-	switch n {
-	case 1:
-		return "CPU fan"
-	case 2:
-		return "Pump fan"
+// fanLabel names the headers that are the same on every board with a chip. For
+// the banked family that differs, so they have numbers only, as on Linux.
+func fanLabel(chip string, n int) string {
+	if chip == "nct6687d" && n <= 2 {
+		return []string{"CPU fan", "Pump fan"}[n-1]
 	}
 	return fmt.Sprintf("Fan header %d", n)
 }

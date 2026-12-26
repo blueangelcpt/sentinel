@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - README, changelog, license and automated checks on Linux and Windows.
 - A brief for finishing the Windows agent, and a script that builds only that agent.
-- CPU temperature and power, board temperature and fans on Windows, through a separate read-only helper and the PawnIO driver, which must already be installed. Intel processors and the Nuvoton NCT6687D so far.
+- CPU temperature and power, board temperature and fans on Windows, through a separate read-only helper and the PawnIO driver, which must already be installed. Intel processors, the Nuvoton NCT6687D, and the family from NCT6779 to NCT6798; that family has not yet run on Windows.
 - CPU clock on Windows, from its own performance counter, without a driver.
 - NVIDIA fan speed on Windows, with drivers new enough to report it.
 

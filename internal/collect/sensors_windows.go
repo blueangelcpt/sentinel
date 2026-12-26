@@ -321,7 +321,7 @@ func (s *sensors) publish(a sensorReport, ttl time.Duration) {
 			s.seen[n] = true
 		}
 		if ok && s.seen[n] { // once seen turning, 0 means it stopped
-			set(fmt.Sprintf("fan.fan%d", n), fanLabel(n), "cooling", "rpm", chip, "", "", &v)
+			set(fmt.Sprintf("fan.fan%d", n), fanLabel(a.Chip, n), "cooling", "rpm", chip, "", "", &v)
 		}
 	}
 	c := model.Capability{Name: "CPU temperature and power, board and fan sensors", State: "ok", Detail: "PawnIO"}

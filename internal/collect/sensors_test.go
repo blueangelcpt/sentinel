@@ -119,8 +119,8 @@ func TestBoardChipRefusesEveryOtherWrite(t *testing.T) {
 
 func TestUnknownBoardChips(t *testing.T) {
 	f := board()
-	f.id = 0xd42b
-	if _, err := findChip(f, "", func() {}); err == nil || err.Error() != "This version cannot read the board's sensor chip yet (type d42b)" {
+	f.id = 0xc732
+	if _, err := findChip(f, "", func() {}); err == nil || err.Error() != "This version cannot read the board's sensor chip yet (type c732)" {
 		t.Error(err)
 	}
 	if _, err := findChip(board(), "MAG X870 TOMAHAWK", func() {}); err == nil {
@@ -130,6 +130,103 @@ func TestUnknownBoardChips(t *testing.T) {
 	f.id = 0xffff
 	if _, err := findChip(f, "", func() {}); err == nil {
 		t.Error("found a chip where there is none")
+	}
+}
+
+// bankedBoard behaves like a board with a chip of the banked family at 0x2e.
+type bankedBoard struct {
+	id, lock, index, bank uint64
+	regs                  map[uint64]uint64
+	banks                 []uint64 // every bank number written
+	other                 []string // every other write
+	steal                 int      // after so many reads the BIOS changes the bank
+	slot                  uint64
+}
+
+func (f *bankedBoard) call(fn string, in []uint64, out int) ([]uint64, error) {
+	const base = 0x290
+	switch fn {
+	case "ioctl_select_slot":
+		f.slot = in[0]
+	case "ioctl_find_bars":
+	case "ioctl_superio_inb":
+		return []uint64{map[uint64]uint64{0x20: f.id >> 8, 0x21: f.id & 0xff, 0x28: f.lock}[in[0]]}, nil
+	case "ioctl_superio_inw":
+		return []uint64{base}, nil
+	case "ioctl_superio_outb":
+		if in[0] != 7 || in[1] != monitorPart {
+			f.other = append(f.other, fmt.Sprint(fn, in))
+		}
+	case "ioctl_pio_outb":
+		switch {
+		case in[0] == 0x2e:
+		case in[0] == base+5:
+			f.index = in[1]
+		case in[0] == base+6 && f.index == bankRegister:
+			f.bank = in[1]
+			f.banks = append(f.banks, in[1])
+		default:
+			f.other = append(f.other, fmt.Sprint(fn, in))
+		}
+	case "ioctl_pio_inb":
+		if f.steal--; f.steal == 0 {
+			f.bank = 1
+		}
+		if f.index == bankRegister {
+			return []uint64{0x80 | f.bank}, nil // the upper bits mean something else
+		}
+		return []uint64{f.regs[f.bank<<8|f.index]}, nil
+	default:
+		return nil, errors.New("unexpected " + fn)
+	}
+	return nil, nil
+}
+
+func TestBankedChip(t *testing.T) {
+	f := &bankedBoard{id: 0xd42b, bank: 2, regs: map[uint64]uint64{0x490: 34, 0x4c0: 0x03, 0x4c1: 0x84, 0x4c2: 0x04, 0x4c3: 0xba, 0x4c4: 0xff, 0x4c5: 0xff}}
+	c, err := findChip(f, "TUF B360M-PLUS GAMING", func() {})
+	if err != nil || c.name != "nct6798" {
+		t.Fatal(c, err)
+	}
+	var r sensorReport
+	if err := c.read(&r); err != nil {
+		t.Fatal(err)
+	}
+	if r.Chip != "nct6798" || r.Board == nil || *r.Board != 34 || r.Fans[1] != 900 || r.Fans[2] != 1210 || r.Fans[7] != 0 {
+		t.Fatalf("%+v", r)
+	}
+	if _, ok := r.Fans[3]; ok {
+		t.Error("an unused input was taken for a fan")
+	}
+	if fmt.Sprint(f.banks) != "[4 2]" || len(f.other) > 0 {
+		t.Error("the bank must be chosen once and put back, and nothing else written:", f.banks, f.other)
+	}
+	f.steal, r = 6, sensorReport{}
+	if err := c.read(&r); err == nil || r.Board != nil || r.Fans != nil {
+		t.Errorf("readings were believed although the bank changed: %+v", r)
+	}
+	f.banks = nil
+	for port := uint64(0); port < 0x1000; port++ {
+		if port == 0x295 {
+			continue
+		}
+		for reg := uint64(0); reg <= 0xff; reg += 0x1a {
+			c.index = reg
+			if c.out(port, 3) == nil && !(port == 0x296 && reg == bankRegister) {
+				t.Fatalf("port %x accepted a write with register %x chosen", port, reg)
+			}
+		}
+	}
+	c.index = bankRegister
+	if c.out(0x296, 0x80) == nil {
+		t.Error("only bank numbers may be written")
+	}
+}
+
+func TestBankedChipLockedByBIOS(t *testing.T) {
+	f := &bankedBoard{id: 0xd42b, lock: lockedBit}
+	if _, err := findChip(f, "", func() {}); err == nil || err.Error() != "The board's BIOS has locked its sensor chip" || len(f.other) > 0 {
+		t.Error(err, f.other)
 	}
 }
 
@@ -159,7 +256,7 @@ func TestIntelCPU(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 	m.regs[msrPackageEnergy] = 0xffff0 // 64 J later at 16384 counts per joule; the counter started over
-	m.regs[msrThermStatus] = 55 << 16                   // not valid
+	m.regs[msrThermStatus] = 55 << 16  // not valid
 	r = sensorReport{}
 	c.read(&r, now.Add(2*time.Second))
 	if r.Power == nil || *r.Power < 31.9 || *r.Power > 32.1 || len(r.Cores) != 0 {
