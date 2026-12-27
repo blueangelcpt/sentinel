@@ -6,6 +6,7 @@ import intel from '@/assets/vendors/intel.svg?url'
 import arc from '@/assets/vendors/intel-arc-graphics.svg?url'
 import xe from '@/assets/vendors/intel-xe-graphics.svg?url'
 import nvidia from '@/assets/vendors/nvidia.svg?url'
+import rog from '@/assets/vendors/rog.svg?url'
 import samsung from '@/assets/vendors/samsung-ssd.svg?url'
 import seagate from '@/assets/vendors/seagate.svg?url'
 import toshiba from '@/assets/vendors/toshiba.svg?url'
@@ -34,6 +35,7 @@ const DISKS: Rule[] = [
   [/^Seagate\b|^ST\d{3}/i, { name: 'Seagate', src: seagate, scale: 1 }],
   [/^(Crucial\b|CT\d+\w*SSD)/i, { name: 'Crucial', src: crucial, scale: 0.75 }],
   [/^Toshiba\b/i, { name: 'Toshiba', src: toshiba, scale: 0.55 }],
+  [/^(ASUS\s+)?ROG\b/i, { name: 'ASUS ROG', src: rog, scale: 1.05 }],
   [/^ADATA\b/i, { name: 'ADATA', src: adata, scale: 1.15 }],
   [/^Apple\b/i, APPLE],
 ]
