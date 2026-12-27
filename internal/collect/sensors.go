@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"sentinel/internal/model"
 )
 
 // Readings that need a hardware driver on Windows. This part holds the logic
@@ -13,15 +15,56 @@ import (
 // sensorReport is how the helper, which may use the driver, hands its results
 // to the agent, which may not.
 type sensorReport struct {
-	Problem  string          `json:"problem,omitempty"` // the driver as a whole cannot be used
-	CPU      *float64        `json:"cpu,omitempty"`     // °C
-	Cores    map[int]float64 `json:"cores,omitempty"`   // °C, by physical core
-	Power    *float64        `json:"power,omitempty"`   // W
-	CPUNote  string          `json:"cpuNote,omitempty"`
-	Chip     string          `json:"chip,omitempty"`
-	Board    *float64        `json:"board,omitempty"` // °C
-	Fans     map[int]float64 `json:"fans,omitempty"`  // rpm, by header, from 1
-	ChipNote string          `json:"chipNote,omitempty"`
+	Problem   string          `json:"problem,omitempty"` // the driver as a whole cannot be used
+	CPU       *float64        `json:"cpu,omitempty"`     // °C
+	Cores     map[int]float64 `json:"cores,omitempty"`   // °C, by physical core
+	Power     *float64        `json:"power,omitempty"`   // W
+	CPUNote   string          `json:"cpuNote,omitempty"`
+	CPUNever  bool            `json:"cpuNever,omitempty"` // the note is about hardware this version does not know
+	Chip      string          `json:"chip,omitempty"`
+	Board     *float64        `json:"board,omitempty"` // °C
+	Fans      map[int]float64 `json:"fans,omitempty"`  // rpm, by header, from 1
+	ChipNote  string          `json:"chipNote,omitempty"`
+	ChipNever bool            `json:"chipNever,omitempty"`
+}
+
+// unsupported is a reason that lies in the hardware: nothing to install or to
+// repair would make this version read it.
+type unsupported string
+
+func (e unsupported) Error() string { return string(e) }
+
+func never(err error) bool {
+	var u unsupported
+	return errors.As(err, &u)
+}
+
+// lack is why a group of sensors has no readings, as an availability and a
+// reason. Without a problem or a note there is nothing wrong.
+func (a sensorReport) lack(note string, never bool) (state, why string) {
+	switch {
+	case a.Problem != "":
+		return "missing-dependency", a.Problem
+	case note != "" && never:
+		return "unsupported", note
+	case note != "":
+		return "error", note
+	}
+	return "ok", ""
+}
+
+// capabilities tells about the processor and the board apart, because one often
+// works where the other does not.
+func (a sensorReport) capabilities() []model.Capability {
+	c := []model.Capability{{Name: "CPU temperature and power"}, {Name: "Board temperature and fans"}}
+	c[0].State, c[0].Detail = a.lack(a.CPUNote, a.CPUNever)
+	c[1].State, c[1].Detail = a.lack(a.ChipNote, a.ChipNever)
+	for i := range c {
+		if c[i].State == "ok" {
+			c[i].Detail = "PawnIO"
+		}
+	}
+	return c
 }
 
 // module is one signed PawnIO module loaded into the driver.
@@ -204,19 +247,19 @@ func findChip(m module, board string, nap func()) (*boardChip, error) {
 		}
 		for _, x := range []string{"B840", "B850", "X870", "Z890"} {
 			if !c.banked && strings.Contains(strings.ToUpper(board), x) {
-				return nil, errors.New("This board uses a newer variant of its sensor chip, which this version cannot read yet")
+				return nil, unsupported("This board uses a newer variant of its sensor chip, which this version cannot read yet")
 			}
 		}
 		if base < 0x100 || base > 0xfff8 {
-			return nil, errors.New("The board's sensor chip is switched off")
+			return nil, unsupported("The board's sensor chip is switched off")
 		}
 		c.base = base
 		return c, nil
 	}
 	if other != 0 {
-		return nil, fmt.Errorf("This version cannot read the board's sensor chip yet (type %04x)", other)
+		return nil, unsupported(fmt.Sprintf("This version cannot read the board's sensor chip yet (type %04x). There is nothing to install", other))
 	}
-	return nil, errors.New("No known sensor chip was found on the board")
+	return nil, unsupported("No known sensor chip was found on the board")
 }
 
 func (c *boardChip) identify() (id, base uint64, err error) {
@@ -238,7 +281,7 @@ func (c *boardChip) identify() (id, base uint64, err error) {
 			return id, 0, err
 		}
 		if v&lockedBit != 0 {
-			return id, 0, errors.New("The board's BIOS has locked its sensor chip")
+			return id, 0, unsupported("The board's BIOS has locked its sensor chip")
 		}
 	}
 	// The module only allows ports it has found itself. This also looks at

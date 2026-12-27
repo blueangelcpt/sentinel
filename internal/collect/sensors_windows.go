@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"runtime"
-	"strings"
 	"time"
 	"unsafe"
 
@@ -132,7 +131,7 @@ func (s *sensorHelper) start() {
 		}
 		s.note.CPUNote = err.Error()
 		if vendor := regStr(`HARDWARE\DESCRIPTION\System\CentralProcessor\0`, "VendorIdentifier"); vendor != "GenuineIntel" {
-			s.note.CPUNote = "This version reads the temperature of Intel processors only"
+			s.note.CPUNote, s.note.CPUNever = "This version reads the temperature of Intel processors only", true
 		}
 	} else {
 		s.cpu = &intelCPU{m: msr, on: onThread, core: map[int]int{}}
@@ -159,7 +158,7 @@ func (s *sensorHelper) start() {
 		})
 	}
 	if err != nil {
-		s.note.ChipNote = err.Error()
+		s.note.ChipNote, s.note.ChipNever = err.Error(), never(err)
 	}
 }
 
@@ -267,10 +266,6 @@ type sensors struct {
 	seen  map[int]bool // fans that have turned
 }
 
-func (s *sensors) none(key, label, component, quantity, why string) {
-	s.r.Define(missing(key, label, component, quantity, "missing-dependency", why))
-}
-
 func (s *sensors) read(_ context.Context, ttl time.Duration) error {
 	a, err := askHelper()
 	if err != nil {
@@ -285,20 +280,11 @@ func (s *sensors) read(_ context.Context, ttl time.Duration) error {
 }
 
 func (s *sensors) publish(a sensorReport, ttl time.Duration) {
-	why := func(note string) string {
-		switch {
-		case a.Problem != "":
-			return a.Problem
-		case note != "":
-			return note
-		}
-		return "The hardware did not report this"
-	}
-	set := func(key, label, component, quantity, source, class, note string, v *float64) {
+	set := func(key, label, component, quantity, source, class, state, why string, v *float64) {
 		if v == nil {
 			// Between two good readings one may fail; that is a gap, not a missing sensor.
-			if a.Problem != "" || note != "" {
-				s.none(key, label, component, quantity, why(note))
+			if state != "ok" {
+				s.r.Define(missing(key, label, component, quantity, state, why))
 			}
 			return
 		}
@@ -306,33 +292,27 @@ func (s *sensors) publish(a sensorReport, ttl time.Duration) {
 		s.r.Set(key, *v, ttl)
 	}
 	const cpu = "Intel registers (PawnIO)"
-	set("cpu.temp", "CPU package", "processor", "temperature", cpu, "cpu", a.CPUNote, a.CPU)
-	set("cpu.power", "CPU package power", "processor", "power", cpu, "", a.CPUNote, a.Power)
+	state, why := a.lack(a.CPUNote, a.CPUNever)
+	set("cpu.temp", "CPU package", "processor", "temperature", cpu, "cpu", state, why, a.CPU)
+	set("cpu.power", "CPU package power", "processor", "power", cpu, "", state, why, a.Power)
 	for _, c := range s.cores {
 		if v, ok := a.Cores[c.ID]; ok {
-			set(fmt.Sprintf("core.%d.temp", c.ID), coreLabel(c)+" temperature", "processor", "temperature", cpu, "cpu", "", &v)
+			set(fmt.Sprintf("core.%d.temp", c.ID), coreLabel(c)+" temperature", "processor", "temperature", cpu, "cpu", "ok", "", &v)
 		}
 	}
 	chip := a.Chip + " (PawnIO)"
-	set("board.temp", "Motherboard", "board", "temperature", chip, "board", a.ChipNote, a.Board)
+	state, why = a.lack(a.ChipNote, a.ChipNever)
+	set("board.temp", "Motherboard", "board", "temperature", chip, "board", state, why, a.Board)
 	for n := 1; n <= 16; n++ {
 		v, ok := a.Fans[n]
 		if v > 0 {
 			s.seen[n] = true
 		}
 		if ok && s.seen[n] { // once seen turning, 0 means it stopped
-			set(fmt.Sprintf("fan.fan%d", n), fanLabel(a.Chip, n), "cooling", "rpm", chip, "", "", &v)
+			set(fmt.Sprintf("fan.fan%d", n), fanLabel(a.Chip, n), "cooling", "rpm", chip, "", "ok", "", &v)
 		}
 	}
-	c := model.Capability{Name: "CPU temperature and power, board and fan sensors", State: "ok", Detail: "PawnIO"}
-	var notes []string
-	for _, n := range []string{a.Problem, a.CPUNote, a.ChipNote} {
-		if n != "" {
-			notes = append(notes, n)
-		}
+	for _, c := range a.capabilities() {
+		s.r.Capability(c)
 	}
-	if len(notes) > 0 {
-		c.State, c.Detail = "missing-dependency", strings.Join(notes, ". ")
-	}
-	s.r.Capability(c)
 }

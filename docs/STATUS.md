@@ -17,15 +17,17 @@ Server, database, first-run setup and sign-in, automatic enrolment, approval and
 | Linux agent: AMD CPUs, LVM, software RAID, batteries, hybrid Intel cores, arm64 | yes | core lists | no |
 | Windows agent: CPU load, memory, network, disks, volumes | yes | byte layouts | `check` only, on a GitHub virtual machine (Windows Server 2025), run as administrator |
 | The same on Windows 11, with P and E cores and memory modules | yes | byte layouts | `check` only, as an ordinary user: BLUE (i5-14400F, MSI PRO B760M-E DDR4) |
-| Windows agent: NVIDIA through NVML, with fan speed | yes | stack growth, structure versions | `check` only: BLUE (RTX 3070 Ti, driver 616.92). Fan speed not compared with another tool |
+| Windows agent: NVIDIA through NVML, with fan speed | yes | stack growth, structure versions | `check` only: BLUE (RTX 3070 Ti, driver 616.92). As a service: BLUE and an RTX 3060 Ti (driver 621.40), whose fans stood still at idle. Fan speed not compared with another tool |
 | Windows agent: CPU clock from the performance counter | yes | needs two samples | BLUE, also as a service: 3,928 MHz against 3,924 in Windows |
-| Windows sensor helper through PawnIO 2.2: Intel CPU and core temperatures, package power; NCT6687D board temperature and fans | yes | simulated chip and registers, refused writes | BLUE, with Memory Integrity on and FanControl running. Values not yet compared with another tool |
+| Windows sensor helper through PawnIO 2.2: Intel CPU and core temperatures, package power; NCT6687D board temperature and fans | yes | simulated chip and registers, refused writes | BLUE, with Memory Integrity on and FanControl running. An HP laptop (i5-1135G7): processor only, its sensor chip (type 5570) is not supported. A PC with an i7-9700K on an ASUS TUF B360M-PLUS GAMING: processor only, its BIOS locks the sensor chip. Values not yet compared with another tool |
 | Windows sensor helper: Nuvoton NCT6779 to NCT6798 | yes | simulated chip, refused writes | **no** |
-| Windows: graphics statistics (Intel, AMD, Intel Arc) | yes | engine arithmetic | BLUE's NVIDIA card only: same clocks, temperature and load as NVIDIA's tool and Windows. **No** Intel or AMD graphics yet |
+| Windows: graphics statistics (Intel, AMD, Intel Arc) | yes | engine arithmetic | BLUE's NVIDIA card only: same clocks, temperature and load as NVIDIA's tool and Windows. Intel Iris Xe in an HP laptop (i5-1135G7): load and video decode only, not compared with another tool; its driver gives Windows no clock, temperature or power. **No** AMD graphics yet |
 | Windows: idle hard disks can go to sleep | yes | yes | BLUE: with the agent running, an unused disk slept 22 minutes after its last use, as with the agent stopped, and stayed asleep for over 3 minutes until a program used it. Starting the agent wakes sleeping disks once |
 | `install.ps1`: PawnIO | yes | no | Download, checksum and version check on BLUE. The driver installation itself: **no** |
-| Windows agent: install script, update that keeps the identity, services, joining the server | yes | no | BLUE |
-| Windows agent: uninstall, restart, sleep; battery | yes | no | **no** |
+| Windows agent: install script, update that keeps the identity, services, joining the server | yes | no | BLUE and the HP laptop; first install only: the ASUS PC |
+| Windows agent: battery | yes | no | The HP laptop, full and on mains only |
+| Windows agent: sleep | yes | no | The HP laptop: reported again by itself each time it woke. Once, the first network rate after waking was impossibly high (3.4 GB/s); not fixed yet |
+| Windows agent: uninstall, restart | yes | no | **no** |
 | SMART and disk temperatures on Linux, through smartctl 7.4 and 7.5 | yes | sample output | phantom, aquaron (USB and NVMe), nastergal: 13 disks; bad-sector and error counts match smartd's logs |
 | SMART: sleeping, failing or unsupported disks | yes | sample output | no |
 | SMART and mechanical disk temperatures on Windows, without smartctl | yes | byte layouts | NVMe on the same virtual machine. BLUE, without administrator rights: NVMe (Crucial P310) and two SATA hard disks (ST3000VX000, ST2000DM008); values not compared with another tool |

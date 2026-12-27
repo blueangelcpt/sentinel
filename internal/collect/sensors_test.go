@@ -120,7 +120,7 @@ func TestBoardChipRefusesEveryOtherWrite(t *testing.T) {
 func TestUnknownBoardChips(t *testing.T) {
 	f := board()
 	f.id = 0xc732
-	if _, err := findChip(f, "", func() {}); err == nil || err.Error() != "This version cannot read the board's sensor chip yet (type c732)" {
+	if _, err := findChip(f, "", func() {}); !never(err) || err.Error() != "This version cannot read the board's sensor chip yet (type c732). There is nothing to install" {
 		t.Error(err)
 	}
 	if _, err := findChip(board(), "MAG X870 TOMAHAWK", func() {}); err == nil {
@@ -270,5 +270,29 @@ func TestIntelCPU(t *testing.T) {
 	}
 	if _, ok := degrees(0, 55<<16); ok {
 		t.Error("no limit, so no temperature")
+	}
+}
+
+func TestProcessorAndBoardAreReportedApart(t *testing.T) {
+	for _, x := range []struct {
+		name       string
+		r          sensorReport
+		cpu, board string
+	}{
+		{"all read", sensorReport{}, "ok", "ok"},
+		{"unknown chip, as in many laptops", sensorReport{ChipNote: "x", ChipNever: true}, "ok", "unsupported"},
+		{"chip in use for a moment", sensorReport{ChipNote: "x"}, "ok", "error"},
+		{"not an Intel processor", sensorReport{CPUNote: "x", CPUNever: true}, "unsupported", "ok"},
+		{"no driver", sensorReport{Problem: "x"}, "missing-dependency", "missing-dependency"},
+	} {
+		c := x.r.capabilities()
+		if len(c) != 2 || c[0].State != x.cpu || c[1].State != x.board {
+			t.Errorf("%s: %+v", x.name, c)
+		}
+		for _, c := range c {
+			if c.Detail == "" {
+				t.Errorf("%s: no detail for %s", x.name, c.Name)
+			}
+		}
 	}
 }

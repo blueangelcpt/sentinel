@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Fixed
 
+- On Windows computers whose sensor chip Sentinel cannot read, the status said that the CPU sensors were missing too, and that something had to be installed. The processor and the board now have a line each, and hardware that cannot be read says "Not supported".
 - After a server update, a dashboard tab that was already open could not open most pages until it was reloaded. It now reloads by itself.
 - The Windows agent kept idle hard disks from going to sleep. It now leaves a hard disk alone while nothing uses it; its temperature is not updated in that time.
 - NVIDIA answers on Windows were sometimes lost, so the card could go missing for a moment.
