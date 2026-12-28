@@ -2,6 +2,7 @@ import adata from '@/assets/vendors/adata.svg?url'
 import amd from '@/assets/vendors/amd.svg?url'
 import apple from '@/assets/vendors/apple.svg?url'
 import crucial from '@/assets/vendors/crucial.svg?url'
+import hitachi from '@/assets/vendors/hitachi.svg?url'
 import intel from '@/assets/vendors/intel.svg?url'
 import arc from '@/assets/vendors/intel-arc-graphics.svg?url'
 import xe from '@/assets/vendors/intel-xe-graphics.svg?url'
@@ -34,9 +35,11 @@ const DISKS: Rule[] = [
   [/^(WD|WDC|Western Digital)\b|^WD\d/i, { name: 'Western Digital', src: wd, scale: 0.8 }],
   [/^Seagate\b|^ST\d{3}/i, { name: 'Seagate', src: seagate, scale: 1 }],
   [/^(Crucial\b|CT\d+\w*SSD)/i, { name: 'Crucial', src: crucial, scale: 0.75 }],
+  [/^Hitachi\b/i, { name: 'Hitachi', src: hitachi, scale: 0.55 }],
   [/^Toshiba\b/i, { name: 'Toshiba', src: toshiba, scale: 0.55 }],
   [/^(ASUS\s+)?ROG\b/i, { name: 'ASUS ROG', src: rog, scale: 1.05 }],
   [/^ADATA\b/i, { name: 'ADATA', src: adata, scale: 1.15 }],
+  [/^(Intel\b|SSDPE)/i, INTEL],
   [/^Apple\b/i, APPLE],
 ]
 /** The logo says SSD, so it is not for Samsung's hard disks. */

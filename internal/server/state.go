@@ -160,6 +160,15 @@ func list[T any](xs []T, n int) []T {
 	return xs[:min(len(xs), n)]
 }
 
+// maker drops the kind of connection, which some disk drivers give in place of
+// the maker. The console then goes by the model name.
+func maker(vendor string) string {
+	if strings.EqualFold(vendor, "NVMe") || strings.EqualFold(vendor, "ATA") {
+		return ""
+	}
+	return vendor
+}
+
 // sanitise checks an inventory from an agent and fills in what the console
 // relies on. An agent is authenticated, but its machine may not be healthy.
 func sanitise(i *model.Inventory) error {
@@ -198,6 +207,7 @@ func sanitise(i *model.Inventory) error {
 			return fmt.Errorf("bad disk")
 		}
 		d.Label, d.Model, d.Vendor, d.Serial = clean(d.Label, 60), clean(d.Model, 60), clean(d.Vendor, 40), clean(d.Serial, 60)
+		d.Vendor = maker(d.Vendor)
 		d.Device, d.Firmware, d.Interface, d.SmartDetail = clean(d.Device, 40), clean(d.Firmware, 20), clean(d.Interface, 40), clean(d.SmartDetail, 200)
 		if d.Smart != "passed" && d.Smart != "attention" && d.Smart != "failed" {
 			d.Smart = "unavailable"

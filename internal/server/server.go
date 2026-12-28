@@ -237,6 +237,9 @@ func (s *Server) loadMachines() error {
 		if err := errors.Join(json.Unmarshal([]byte(inv), &m.inv), json.Unmarshal([]byte(own), &m.own), json.Unmarshal([]byte(vals), &last)); err != nil {
 			return fmt.Errorf("machine %s: %w", id, err)
 		}
+		for n := range m.inv.Disks { // saved before the rule existed
+			m.inv.Disks[n].Vendor = maker(m.inv.Disks[n].Vendor)
+		}
 		m.view.IP = m.inv.IP
 		m.rebuild()
 		s.applyStats(m)
